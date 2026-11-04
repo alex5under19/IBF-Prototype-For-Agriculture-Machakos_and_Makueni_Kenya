@@ -1,0 +1,105 @@
+# =============================================================================================
+# IBF pipeline — run settings
+#
+# This is the only file to edit for a new run (new season, year, county or input file).
+# Every notebook reads it in its first cell. Method parameters (thresholds, crop coefficients,
+# risk rules, SPI classes) stay in the notebooks on purpose.
+#
+# Location: the notebooks look for config.yaml in their own folder and the folders above it
+# (i.e. the repo root). To use another file:  export IBF_CONFIG=/path/to/config_MAM2027.yaml
+# =============================================================================================
+
+paths:
+  root: /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture          # project root; the IBF_ROOT environment variable overrides this
+  data: data                     # inputs, relative to root     (see data/README.md)
+  outputs: outputs               # results, relative to root     (one sub-folder per module)
+
+# ---------------------------------------------------------------------------------------------
+# Season
+# ---------------------------------------------------------------------------------------------
+season:
+  name: OND                      # MAM | JJAS | OND  (SPI window and season months follow)
+  year: 2026                     # forecast year
+  start: "10-01"                 # MM-DD, start of the forecast slice
+  end: "12-31"                   # MM-DD, end of the season / forecast slice
+
+crop_calendar:                   # crop water demand and pest/disease notebooks
+  planting_s1: "10-15"           # MM-DD, scenario 1 planting date
+  planting_s2: "10-28"           # MM-DD, scenario 2 planting date
+  run_scenario: both             # 1 | 2 | both
+
+climatology:                     # SPI / anomaly baseline (hazard notebook)
+  start: "1981"
+  end: "2020"
+
+# ---------------------------------------------------------------------------------------------
+# Study area
+# ---------------------------------------------------------------------------------------------
+study_area:
+  county: both                   # Machakos | Makueni | both — used by every notebook
+  # Per-notebook county, when one run needs a different county from the rest.
+  # Key = notebook file name without .ipynb. Remove a line to fall back to `county`.
+  # (In the Yield_Forecasting_and_Impacts pipeline the county is set only by 01_Study_Area_Setup.)
+  county_overrides:
+    Yield_Forecasting_Part1_Data_Preparation_EDA: Makueni     # figures only; the model uses all 14
+    Yield_Forecasting_Part2_Model_and_Prediction: Makueni
+
+  # Vulnerability notebook: KNBS 2019 census county codes (works for any Kenyan county), e.g.
+  # 16 Machakos, 17 Makueni, 26 Trans Nzoia, 27 Uasin Gishu, 41 Siaya, 42 Kisumu,
+  # 43 Homa Bay, 44 Migori, 45 Kisii, 46 Nyamira
+  census_counties: [41, 42, 43]
+
+# ---------------------------------------------------------------------------------------------
+# Module settings
+# ---------------------------------------------------------------------------------------------
+hindcast:                        # ECMWF_Daily_Hindcast_Data_Processing
+  year_start: 2021
+  year_end: 2022
+  months: [9, 10, 11, 12]
+
+statistical_model:               # Yield_Forecasting_Part1 (training period)
+  year_min: 1992
+  year_max: 2024
+
+yield_forecast:                  # 03_Yield_Forecast
+  prediction_source: ML          # ML | STATISTICAL  (STATISTICAL needs Part 2 run first)
+
+exposure:
+  pop_year: 2021                 # year in the rural population raster name
+
+# ---------------------------------------------------------------------------------------------
+# Files
+#   Placeholders: {data} {outputs} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end}
+#   {tag} is the county tag of `study_area.county`, e.g. Machakos_Makueni, Makueni.
+# ---------------------------------------------------------------------------------------------
+files:
+  # ---- inputs (put these in data/) ----
+  subcounty_shp:      "{data}/shapefiles/Machakos_Makueni_Sub_Counties.shp"
+  county_shp:         "{data}/shapefiles/Machakos_Makueni shapefile.shp"
+  wrf:                "{data}/wrf/WRF_daily_ERA5names_SOND2026.nc"       # change each season
+  chirps:             "{data}/chirps/chirps-v2.0.monthly.nc"
+  ecmwf_dir:          "{data}/ecmwf"                                     # ECMWF download target
+  dem_dir:            "{data}/dem"
+  cropland_raster:    "{data}/exposure/Machakos_Crop_land_2015.tif"
+  population_density: "{data}/exposure/population_Density.tif"
+  census_dir:         "{data}/census"
+  yields:             "{data}/yields/Beans_Yields_2010_2024_capped.csv"
+  farm_practices:     "{data}/yields/Final_agricultural_binary_data_2010_2025.csv"
+  yield_model:        "{data}/models/rf_tuned.pkl"
+
+  # ---- produced by one notebook, read by another (read straight from the producer) ----
+  cropland_shp:           "{outputs}/Exposure_Information/Machakos_Makueni_CropLand.shp"
+  population_clipped:     "{outputs}/Exposure_Information/population_clipped.tif"
+  rural_population:       "{outputs}/Exposure_Information/Machakos_Makueni_population_{pop_year}.tif"
+  spi_continuous:         "{outputs}/Hazard_Information/SPI/{tag}_SPI3_{season}_{year}_continuous.tif"
+  wrf_ml_csv:             "{outputs}/Data_Processing_Manipulation/WRF_daily_data_ML.csv"
+  wrf_statistical_csv:    "{outputs}/Data_Processing_Manipulation/WRF_daily_data_statistical.csv"
+  statistical_prediction: "{outputs}/Statistical_Bean_Forecasting_Socio-economic/prediction_{year}_vs_historical.csv"
+
+  # ---- produced upstream, but kept on the existing file until the producer matches ----
+  # The producer's current output does not yet fit the consumer (see README, "Handoffs to finish").
+  # To switch, replace the path with the commented producer line.
+  hindcast_climate_csv:   "{data}/climate/Final_sub_county_daily_climate_data_2010_2025.csv"
+  # hindcast_climate_csv: "{outputs}/Data_Processing_Manipulation/Final_sub_county_daily_hindcast_data_{hindcast_start}_{hindcast_end}.csv"
+  vulnerability_csv:      "{data}/vulnerability/Vulnerability Information_1.csv"
+  # vulnerability_csv:    "{outputs}/Vulnerability_Indicators_Information/Vulnerability_Information_!.csv"

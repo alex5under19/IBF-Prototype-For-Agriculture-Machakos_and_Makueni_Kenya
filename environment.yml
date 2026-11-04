@@ -1,0 +1,44 @@
+# Conda environment for the IBF notebooks.
+#   conda env create -f environment.yml
+#   conda activate ibf
+#   python -m ipykernel install --user --name ibf --display-name "Python (ibf)"
+#
+# scikit-learn: 03_Yield_Forecast loads a pickled model (rf_tuned.pkl). Pin scikit-learn to the
+# version that trained it, e.g.  - scikit-learn=1.x.y
+name: ibf
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  # data
+  - numpy
+  - pandas
+  - xarray
+  - netcdf4
+  - dask            # xr.open_mfdataset in the hindcast notebook
+  - scipy
+  # geospatial
+  - geopandas
+  - shapely
+  - pyproj
+  - rasterio
+  - rioxarray
+  - rasterstats
+  - affine
+  - cartopy
+  # statistics / ML
+  - scikit-learn
+  - statsmodels
+  - joblib
+  - pymannkendall
+  # plotting
+  - matplotlib
+  - seaborn
+  # data download
+  - cdsapi
+  - requests
+  # configuration and notebooks
+  - pyyaml
+  - jupyterlab
+  - ipykernel
+  - nbconvert

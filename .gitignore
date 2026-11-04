@@ -1,0 +1,26 @@
+# Data and results live on the cluster, not in git
+data/*
+!data/README.md
+outputs/
+
+# Large / binary data anywhere in the repo
+*.nc
+*.tif
+*.tiff
+*.gpkg
+*.pkl
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.zip
+
+# Credentials
+.cdsapirc
+
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
