@@ -1,13 +1,78 @@
 # Data processing and manipulation
 
-These notebooks turn gridded climate data into the tables and files the other modules use: one row
-per sub-county per day.
+These notebooks turn raw model output into the files and tables the other modules use. They are the
+first step of every run.
 
 | Notebook | Turns | Into | Used by |
 |---|---|---|---|
+| `Ensembling_WRF_Forecast_Data.ipynb` | raw 6-hourly WRF runs (lagged members) | one daily ensemble-mean forecast file with ERA5 variable names (`files.wrf`) | **every forecast notebook**: WRF conversion, hazard/SPI, crop water demand, pest risk, flash floods |
 | `ECMWF_Data_Download.ipynb` | Copernicus CDS requests | ECMWF SEAS5 hindcast NetCDF files | hindcast processing |
 | `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | ECMWF hindcast files (51 members) | daily weather per sub-county, past years | statistical yield model (training) |
 | `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb` | WRF seasonal forecast (gridded) | daily forecast weather per sub-county | yield forecasts (`03`, Part 2) |
+
+**Run order:** `Ensembling_WRF_Forecast_Data` → `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv`.
+The ECMWF download → hindcast processing pair is independent and only needed to (re)build the training
+data for the statistical model.
+
+## 0. `Ensembling_WRF_Forecast_Data.ipynb` — building the WRF seasonal forecast file
+
+ICPAC runs WRF several times for each GHACOF, each run starting a day or a few hours apart (a **lagged
+ensemble**, e.g. 6 members started 2–6 August 2026). This notebook turns those runs into the single daily
+forecast file that the rest of the pipeline reads.
+
+**Stage 1: each member to daily values** (runs once per member; existing daily files are kept unless
+`OVERWRITE = True`)
+1. Find the members under `files.wrf_members_root` (`<member>/WRFRUN/wrfout_d01_*`).
+2. Check each member's 6-hourly time steps. Members with gaps or duplicated steps are dropped.
+3. Convert 4 steps (6-hourly) into one day:
+   - **daily means** for temperature, humidity, wind, pressure, fluxes, radiation, soil moisture and
+     temperature (4 layers), vegetation, albedo, and similar variables
+   - **daily rainfall** = RAINC + RAINNC (+ RAINSH and bucket counters), differenced from the cumulative
+     total, with the last value of the previous file carried forward so the first day of each file covers
+     a full 24 h
+   - **runoff** (`SFROFF`, `UDROFF`) differenced the same way, because these are cumulative counters
+   - **T2MAX / T2MIN** copied from the member's `wrfdaily` files, which record extremes at every model
+     time step. The date offset is matched automatically.
+4. Write `<member>_daily.nc` to `files.wrf_daily_members_dir`.
+
+**Stage 2: ensemble mean**
+1. Select members (`wrf_ensemble.n_members`, `member_order`: latest / earliest / spread).
+2. Keep only the days present in **every** selected member (lagged starts), optionally limited to
+   `day_start`–`day_end`.
+3. Average each variable across members, ignoring missing values. The number of members N is written to
+   the file and printed.
+4. Write `files.wrf_ensemble_mean`. For 2026: N = 6 members, 149 common days, 7 Aug 2026 – 2 Jan 2027.
+
+**Checks:** rainfall must be ≥ 0, daily totals must add up to the cumulative total, and variables that
+climb all season (an accumulated counter averaged by mistake), integer codes, negative runoff and
+isolated extreme rainfall are flagged.
+
+**Adding ERA5-equivalent variables** to the ensemble file:
+
+| Variable | How it is computed |
+|---|---|
+| `d2m` dewpoint (K) | from ensemble `Q2` and `PSFC`, Magnus formula |
+| `mx2t24`, `mn2t24` (K) | `T2MAX` / `T2MIN` from the `wrfdaily` files in `files.wrf_extra_vars_dir` |
+| `ssr` net shortwave (J/m²) | ensemble `SWDOWN` × (1 − daily mean `ALBEDO` from the `wrfout` files in `files.wrf_extra_vars_dir`) × 86,400 |
+
+**Renaming to ERA5 names:** a new file `files.wrf` is written with ERA5-style names, while the input is
+kept. The WRF `Times` text becomes a standard numeric `time` coordinate, so xarray reads it as dates.
+
+| WRF | ERA5 name | | WRF | ERA5 name |
+|---|---|---|---|---|
+| T2 | t2m | | SMOIS | swvl |
+| RAINFALL | tp | | TSLB | stl |
+| U10 / V10 | u10 / v10 | | SWDOWN | ssrd |
+| PSFC | sp | | LH | ie |
+| Q2 | q2 | | HFX | ishf |
+| XLAT / XLONG | latitude / longitude | | SFROFF / UDROFF | ro / ssro |
+
+**Settings** (`config.yaml`): `wrf_ensemble.cof`, `n_members`, `member_order`, `day_start`, `day_end`;
+paths `files.wrf_members_root`, `wrf_extra_vars_dir`, `wrf_daily_members_dir`, `wrf_ensemble_mean`, `wrf`.
+Variable lists, time steps per day and compression stay in the notebook.
+
+**Run:** `./run_pipeline.sh ensemble`. This is not part of the default run, because it needs the raw WRF
+runs. Run it once per season, before everything else.
 
 ## 1. `ECMWF_Data_Download.ipynb`
 
@@ -87,10 +152,17 @@ results.
    difference consecutive days. The saved output shows this: `ssr` rises 16 → 30 → 46 → 62 MJ/m² over
    the first four days. Differencing day to day (as `cumulative_to_daily` does in the crop water notebook)
    would give daily values.
-2. **Two WRF variables are not in the units their labels say.** In the 2026 file, evaporation `ie` is
+2. **`mx2t24`, `mn2t24` and `ssr` come from a single WRF run, not the ensemble.** The "adding
+   ERA5-equivalent variables" cell reads T2MAX/T2MIN and ALBEDO from the listed files of one member in
+   `files.wrf_extra_vars_dir` (run started 3 Aug 2026). It joins them by position, not by date, so day 1
+   of that run is written onto day 1 of the ensemble (7 Aug), shifting these variables by about 4 days.
+   Stage 1 already places an ensemble mean of T2MAX/T2MIN and ALBEDO in the file (kept under their WRF
+   names), and these could be used instead.
+3. **Two WRF variables are not in the units their labels say.** In the 2026 file, evaporation `ie` is
    stored in W/m² (it appears to be latent heat flux) and downward radiation `ssrd` in W/m². Neither matched a conversion rule, so the
    CSVs carry `ie` ≈ −88 (labelled mm/day) and `ssrd` ≈ 310 (labelled MJ/m²). The notebook's own check
-   printed `ssr/ssrd = 0.07 — radiation units still look wrong`. Converting W/m² to MJ/m²/day is × 0.0864;
+   printed `ssr/ssrd = 0.07 — radiation units still look wrong`. Both originate in the ensembling
+   notebook: `ie` is WRF latent heat flux `LH` and `ssrd` is `SWDOWN`, both daily means in W/m². Converting W/m² to MJ/m²/day is × 0.0864;
    converting latent heat flux to mm/day is ÷ 28.4.
-3. **Mavoko appears twice in the shapefile**, so the statistical and ML CSVs have 1,380 rows instead of
+4. **Mavoko appears twice in the shapefile**, so the statistical and ML CSVs have 1,380 rows instead of
    1,288 (Mavoko twice per day). See the main README.

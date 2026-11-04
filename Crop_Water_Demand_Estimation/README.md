@@ -2,6 +2,9 @@
 
 **Notebook:** `Crop_Water_Demand_WRF_FAO56.ipynb`
 
+**Place in the IBF chain:** impact estimation. It translates the forecast weather (hazard) into a
+likely impact on crops or land, expressed as IBF levels.
+
 ## What it answers
 
 *Will the forecast rainfall meet the water needs of a bean crop planted on a given date, stage by stage

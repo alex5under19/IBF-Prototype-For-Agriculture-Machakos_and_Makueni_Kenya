@@ -46,6 +46,17 @@ renamed copy: SPI raster (02), rural population raster (05), `WRF_daily_data_ML.
 cropland shapefile and clipped population (unchanged names). Two links are prepared but not switched on
 (hindcast climate CSV, vulnerability CSV); see README, "Handoffs to finish".
 
+### Added: WRF ensembling notebook
+- `Data_Processing_Manipulation/Ensembling_WRF_Forecast_Data.ipynb`: raw 6-hourly WRF members → daily
+  members → ensemble mean → ERA5-equivalent variables → ERA5 names. It writes `files.wrf`, the forecast
+  file every other forecast notebook reads.
+- SETTINGS cell added. `COF`, member selection and day window moved to `config.yaml` → `wrf_ensemble`.
+  Paths moved to `files.wrf_members_root`, `wrf_extra_vars_dir`, `wrf_daily_members_dir`,
+  `wrf_ensemble_mean`, `wrf`. One line added to create the output folder. No other code changed.
+- `{cof}` is filled only in this notebook's SETTINGS cell; the other notebooks are unchanged.
+- New `run_pipeline.sh` stage `ensemble` (not in the default run; it needs the raw WRF runs).
+- Pest risk, crop water demand and flash floods are now described as **impact estimations** in the READMEs.
+
 ### Documentation
 - Each module folder's `README.md` rewritten from a full read of its notebooks: what the module answers,
   method (equations, thresholds, classes), how to read the outputs, outputs, inputs and settings,

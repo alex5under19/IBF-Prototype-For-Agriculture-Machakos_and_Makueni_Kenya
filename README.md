@@ -12,28 +12,37 @@ Developed at ICPAC (IGAD Climate Prediction and Applications Centre).
 ## Impact chain
 
 ```
- HAZARD                    EXPOSURE                 VULNERABILITY            IMPACT
- ───────                   ────────                 ─────────────            ──────
- WRF / CHIRPS → SPI   ┐    Cropland (maize/beans) ┐ Census 2019 indicators ┐  Yield forecast & change
- Crop water demand    ├──► Rural population       ├──────────────────────── ├► Cropland / people affected
- Pest & disease risk  │                           │                         │  Action levels & tables
- Flash-flood conditions┘                          ┘                         ┘
+ HAZARD                    EXPOSURE                   VULNERABILITY            IMPACT ESTIMATIONS
+ ──────                    ────────                   ─────────────            ──────────────────
+ WRF forecast  ┐           Cropland (maize/beans) ┐   Census 2019        ┐     Crop water demand (beans water stress)
+ CHIRPS        ├► SPI ───► Rural population       ├─► indicators         ├───► Pest & disease risk (FAW, aphids, aflatoxin)
+ ECMWF hindcast┘                                  ┘                      ┘     Flash-flood conditions
+                                                                               Yield forecast & yield change
+                                                                               Cropland and people affected → action levels
 ```
+
+- **Hazard:** what the forecast says about rainfall (seasonal totals, SPI drought/wet classes).
+- **Exposure:** what lies in the path of the hazard (maize & beans cropland, rural population).
+- **Vulnerability:** how well households can cope (census indicators).
+- **Impact estimations:** what the forecast weather means for crops and people: crop water stress, pest
+  and disease risk, flood-prone conditions, yield change, and the cropland and people affected, each
+  turned into IBF levels and actions.
 
 ## Repository layout
 
 | Folder | Notebook(s) | What it does |
 |---|---|---|
-| `Data_Processing_Manipulation/` | `ECMWF_Data_Download.ipynb` | Downloads ECMWF SEAS5 (system 51) daily hindcasts from the Copernicus CDS |
+| `Data_Processing_Manipulation/` | `Ensembling_WRF_Forecast_Data.ipynb` | Raw 6-hourly WRF runs (lagged members) → daily ensemble-mean forecast with ERA5 names: the WRF file every forecast notebook reads |
+| | `ECMWF_Data_Download.ipynb` | Downloads ECMWF SEAS5 (system 51) daily hindcasts from the Copernicus CDS |
 | | `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | Ensemble mean → daily table per sub-county (hindcast weather for model training) |
 | | `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb` | WRF forecast → daily table per sub-county (statistical and ML input CSVs) |
 | `Hazard_Information/` | `Climate_Forecast_and_SPI_Information.ipynb` | Rainfall climatology, trends, seasonal anomaly, SPI forecast and drought classes |
 | `Exposure_Information/` | `Processing_Beans_Maize_Crop_Land_Information.ipynb` | Maize & beans cropland raster, map and polygons |
 | | `Rural_Population_Density_Exposure_Information.ipynb` | Rural population density (≤ 300 people/km²) |
 | `Vulnerability_Indicators_Information/` | `Vulnerability_Indicators_Processing.ipynb` | KNBS 2019 census → sub-county vulnerability indicators (%) |
-| `Crop_Water_Demand_Estimation/` | `Crop_Water_Demand_WRF_FAO56.ipynb` | Beans water availability (P − ETc, FAO-56) for two planting scenarios |
-| `Pest_Risk_Occurrence/` | `Pest_Disease_Risk_Estimation.ipynb` | Weekly fall armyworm, aphid and aflatoxin risk with IBF actions |
-| `Flash_Floods_Risks_Estimation/` | `Flash_Flood_conditions_Estimtations.ipynb` | Daily flood-prone conditions from rain, soil moisture and terrain |
+| `Crop_Water_Demand_Estimation/` | `Crop_Water_Demand_WRF_FAO56.ipynb` | **Impact estimation:** beans water availability (P − ETc, FAO-56) for two planting scenarios |
+| `Pest_Risk_Occurrence/` | `Pest_Disease_Risk_Estimation.ipynb` | **Impact estimation:** weekly fall armyworm, aphid and aflatoxin risk with IBF actions |
+| `Flash_Floods_Risks_Estimation/` | `Flash_Flood_conditions_Estimtations.ipynb` | **Impact estimation:** daily flood-prone conditions from rain, soil moisture and terrain |
 | `Statistical_Bean_Forecasting_Socio-economic/` | `Yield_Forecasting_Part1_Data_Preparation_EDA.ipynb` | Builds the yield + climate + farm practice + socio-economic dataset; EDA |
 | | `Yield_Forecasting_Part2_Model_and_Prediction.ipynb` | PCA regression model, OND yield forecast, scenarios, yield-change maps |
 | `Yield_Forecasting_and_Impacts/` | `01_Study_Area_Setup.ipynb` → `05_Population_Affected.ipynb` | Main IBF pipeline: study area, SPI exposure, yield forecast, impact, population affected |
@@ -43,15 +52,17 @@ Each folder has its own `README.md` with inputs, outputs and settings.
 ## Run order
 
 ```
-1  Data_Processing_Manipulation    ECMWF_Data_Download → ECMWF_Daily_Hindcast_Data_Processing
-                                   Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv
+0  Data_Processing_Manipulation    Ensembling_WRF_Forecast_Data          (once per season; builds files.wrf)
+1  Data_Processing_Manipulation    Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv
+                                   ECMWF_Data_Download → ECMWF_Daily_Hindcast_Data_Processing  (only to rebuild training data)
 2  Hazard_Information              Climate_Forecast_and_SPI_Information
 3  Exposure_Information            Processing_Beans_Maize_Crop_Land_Information
                                    Rural_Population_Density_Exposure_Information
 4  Vulnerability_Indicators_Information
-5  Crop_Water_Demand_Estimation  ┐
-   Pest_Risk_Occurrence         ├ independent: each needs only the WRF file + shapefile
-   Flash_Floods_Risks_Estimation ┘
+5  Impact estimations (independent; each needs only the WRF file + shapefile, and the DEM for floods)
+     Crop_Water_Demand_Estimation
+     Pest_Risk_Occurrence
+     Flash_Floods_Risks_Estimation
 6  Statistical_Bean_Forecasting_Socio-economic   Part1 → Part2
 7  Yield_Forecasting_and_Impacts                 01 → 02 → 03 → 04 → 05
 ```
@@ -163,6 +174,7 @@ consumer reads the file straight from the producer's output folder:
 
 | File (`files:` key) | Written by | Read by |
 |---|---|---|
+| `wrf` (and `wrf_ensemble_mean`, `wrf_daily_members_dir`) | Ensembling_WRF_Forecast_Data | Convert_WRF…, Climate_Forecast_and_SPI, Crop_Water_Demand, Pest_Disease_Risk, Flash_Flood |
 | `cropland_shp` | Processing_Beans_Maize_Crop_Land_Information | 02, 04 |
 | `population_clipped`, `rural_population` | Rural_Population_Density_Exposure_Information | 05 |
 | `spi_continuous` | Climate_Forecast_and_SPI_Information | 02 |

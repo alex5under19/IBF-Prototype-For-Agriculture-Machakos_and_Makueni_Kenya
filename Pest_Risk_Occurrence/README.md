@@ -2,6 +2,9 @@
 
 **Notebook:** `Pest_Disease_Risk_Estimation.ipynb`
 
+**Place in the IBF chain:** impact estimation. It translates the forecast weather (hazard) into a
+likely impact on crops or land, expressed as IBF levels.
+
 ## What it answers
 
 *In which weeks of the season, and in which sub-counties, does the forecast weather favour fall

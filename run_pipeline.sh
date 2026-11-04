@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the IBF notebooks headless, in dependency order.
 #
-#   ./run_pipeline.sh                run every stage except the ECMWF download
+#   ./run_pipeline.sh                run every stage except the WRF ensembling and ECMWF download
+#   ./run_pipeline.sh ensemble       build the WRF forecast file from raw WRF runs (once per season, first)
 #   ./run_pipeline.sh yield hazard   run only the named stages, in the order given
 #   ./run_pipeline.sh --list         list the stages
 #
@@ -28,6 +29,7 @@ TIMEOUT="${IBF_TIMEOUT:--1}"
 EXEC_DIR="$IBF_ROOT/outputs/executed_notebooks"
 
 declare -A STAGES=(
+  [ensemble]="Data_Processing_Manipulation/Ensembling_WRF_Forecast_Data.ipynb"
   [download]="Data_Processing_Manipulation/ECMWF_Data_Download.ipynb"
   [processing]="Data_Processing_Manipulation/ECMWF_Daily_Hindcast_Data_Processing.ipynb
                 Data_Processing_Manipulation/Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb"
@@ -47,13 +49,13 @@ declare -A STAGES=(
            Yield_Forecasting_and_Impacts/05_Population_Affected.ipynb"
 )
 DEFAULT_ORDER=(processing hazard exposure vulnerability water pests floods statistical yield)
-ALL_ORDER=(download "${DEFAULT_ORDER[@]}")
+ALL_ORDER=(ensemble download "${DEFAULT_ORDER[@]}")
 
 if [[ "${1:-}" == "--list" ]]; then
   for s in "${ALL_ORDER[@]}"; do
     echo "$s:"; for nb in ${STAGES[$s]}; do echo "    $nb"; done
   done
-  echo; echo "Default run (no arguments): ${DEFAULT_ORDER[*]}  (download only when named)"
+  echo; echo "Default run (no arguments): ${DEFAULT_ORDER[*]}  (ensemble and download only when named)"
   exit 0
 fi
 

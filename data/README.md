@@ -9,8 +9,10 @@ data/
 ├── shapefiles/
 │   ├── Machakos_Makueni_Sub_Counties.shp (+ .shx .dbf .prj .cpg)   files.subcounty_shp  (name field NAME_2)
 │   └── Machakos_Makueni shapefile.shp    (+ .shx .dbf .prj .cpg)   files.county_shp     (note the space)
-├── wrf/
-│   └── WRF_daily_ERA5names_SOND2026.nc        files.wrf — WRF daily ensemble-mean forecast; new file each season
+├── wrf/                                       written by Ensembling_WRF_Forecast_Data
+│   ├── daily_members/<member>_daily.nc        files.wrf_daily_members_dir — one daily file per WRF member
+│   ├── wrfout_daily_ensmean_SOND2026.nc       files.wrf_ensemble_mean — ensemble mean, WRF names
+│   └── WRF_daily_ERA5names_SOND2026.nc        files.wrf — ensemble mean, ERA5 names; read by every forecast notebook
 ├── ecmwf/                                     files.ecmwf_dir — written by ECMWF_Data_Download
 │   ├── ecmwf_<variable>_hindcast.nc           daily single-level hindcasts
 │   └── pressure_levels/
@@ -37,6 +39,19 @@ data/
     └── Vulnerability Information_1.csv        files.vulnerability_csv (see "Not linked yet")
 ```
 
+## Raw WRF runs (outside `data/`)
+
+`Ensembling_WRF_Forecast_Data` reads the raw 6-hourly WRF output where the model wrote it. These files are
+very large, so they are not copied into `data/`:
+
+| `files:` key | Default | Contents |
+|---|---|---|
+| `wrf_members_root` | `/home/forecast/OGELO/GHACOF/{cof}` | one folder per member: `<member>/WRFRUN/wrfout_d01_*` and `wrfdaily_d01_*` |
+| `wrf_extra_vars_dir` | `/home/forecast/OGELO/GHACOF_74/SOND_WRF_Data_2026` | `wrfdaily_d01_*` and `wrfout_d01_*` of one run, used for `mx2t24`, `mn2t24`, `ssr` |
+
+`{cof}` comes from `wrf_ensemble.cof` in `config.yaml`. If you already have the final WRF file, you can
+skip the ensembling notebook and put that file directly at `files.wrf`.
+
 ## Which notebook reads what
 
 | `files:` key | Read by |
@@ -62,6 +77,7 @@ These are read straight from the producer's output folder, under the producer's 
 
 | `files:` key | Path | Written by | Read by |
 |---|---|---|---|
+| `wrf` | `data/wrf/WRF_daily_ERA5names_SOND2026.nc` | Ensembling_WRF_Forecast_Data | Convert_WRF…, Climate_Forecast_and_SPI, Crop_Water_Demand, Pest_Disease_Risk, Flash_Flood |
 | `cropland_shp` | `outputs/Exposure_Information/Machakos_Makueni_CropLand.shp` | Processing_Beans_Maize_Crop_Land | 02, 04 |
 | `population_clipped` | `outputs/Exposure_Information/population_clipped.tif` | Rural_Population_Density_Exposure | 05 |
 | `rural_population` | `outputs/Exposure_Information/Machakos_Makueni_population_{pop_year}.tif` | Rural_Population_Density_Exposure | 05 |

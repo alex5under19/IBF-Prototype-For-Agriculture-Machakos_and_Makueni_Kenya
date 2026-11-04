@@ -52,6 +52,13 @@ study_area:
 # ---------------------------------------------------------------------------------------------
 # Module settings
 # ---------------------------------------------------------------------------------------------
+wrf_ensemble:                    # Ensembling_WRF_Forecast_Data (builds files.wrf from raw WRF runs)
+  cof: COF74                     # GHACOF number of the WRF runs, e.g. COF70, COF74
+  n_members: null                # null = all qualified members, or an integer
+  member_order: latest           # latest | earliest | spread  (used when n_members is set)
+  day_start: null                # e.g. "2026-09-01"; null = all days common to the members
+  day_end: null                  # e.g. "2026-12-31"
+
 hindcast:                        # ECMWF_Daily_Hindcast_Data_Processing
   year_start: 2021
   year_end: 2022
@@ -69,14 +76,23 @@ exposure:
 
 # ---------------------------------------------------------------------------------------------
 # Files
-#   Placeholders: {data} {outputs} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end}
+#   Placeholders: {data} {outputs} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end} {cof}
 #   {tag} is the county tag of `study_area.county`, e.g. Machakos_Makueni, Makueni.
 # ---------------------------------------------------------------------------------------------
 files:
+  # ---- raw WRF runs (large; stay where the model wrote them, outside the repo) ----
+  wrf_members_root:       "/home/forecast/OGELO/GHACOF/{cof}"                        # <member>/WRFRUN/wrfout_d01_*, wrfdaily_d01_*
+  wrf_extra_vars_dir:     "/home/forecast/OGELO/GHACOF_74/SOND_WRF_Data_2026"        # single-member wrfdaily/wrfout files used for mx2t24, mn2t24, ssr
+
+  # ---- written by Ensembling_WRF_Forecast_Data ----
+  wrf_daily_members_dir:  "{data}/wrf/daily_members"                                 # <member>_daily.nc (stage 1)
+  wrf_ensemble_mean:      "{data}/wrf/wrfout_daily_ensmean_SOND2026.nc"              # ensemble mean, WRF names (stage 2); change each season
+  # files.wrf below is the final ERA5-named file it writes, read by all forecast notebooks
+
   # ---- inputs (put these in data/) ----
   subcounty_shp:      "{data}/shapefiles/Machakos_Makueni_Sub_Counties.shp"
   county_shp:         "{data}/shapefiles/Machakos_Makueni shapefile.shp"
-  wrf:                "{data}/wrf/WRF_daily_ERA5names_SOND2026.nc"       # change each season
+  wrf:                "{data}/wrf/WRF_daily_ERA5names_SOND2026.nc"       # written by Ensembling_WRF_Forecast_Data; change each season
   chirps:             "{data}/chirps/chirps-v2.0.monthly.nc"
   ecmwf_dir:          "{data}/ecmwf"                                     # ECMWF download target
   dem_dir:            "{data}/dem"
