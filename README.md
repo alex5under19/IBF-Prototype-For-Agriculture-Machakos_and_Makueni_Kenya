@@ -1,4 +1,4 @@
-# Agricultural Impact-Based Forecasting (IBF) — Machakos & Makueni
+# Agricultural Impact-Based Forecasting (IBF) Prototype — Machakos & Makueni
 
 Jupyter notebooks that turn a seasonal climate forecast (WRF downscaled, ECMWF SEAS5 hindcasts) into
 impact-based information for beans and maize in Machakos and Makueni Counties, Kenya:
