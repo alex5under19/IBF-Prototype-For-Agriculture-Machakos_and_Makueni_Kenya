@@ -1,4 +1,4 @@
-# Crop water demand estimation — beans
+# Crop water demand estimation: beans
 
 **Notebook:** `Crop_Water_Demand_WRF_FAO56.ipynb`
 
