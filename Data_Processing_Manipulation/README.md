@@ -6,13 +6,13 @@ first step of every run.
 | Notebook | Turns | Into | Used by |
 |---|---|---|---|
 | `Ensembling_WRF_Forecast_Data.ipynb` | raw 6-hourly WRF runs (lagged members) | one daily ensemble-mean forecast file with ERA5 variable names (`files.wrf`) | **every forecast notebook**: WRF conversion, hazard/SPI, crop water demand, pest risk, flash floods |
-| `ECMWF_Data_Download.ipynb` | Copernicus CDS requests | ECMWF SEAS5 hindcast NetCDF files | hindcast processing |
-| `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | ECMWF hindcast files (51 members) | daily weather per sub-county, past years | statistical yield model (training) |
+| `ECMWF_Data_Download.ipynb` | Copernicus CDS requests | ECMWF SEAS5 hindcast NetCDF files | hindcast processing before models training |
+| `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | ECMWF hindcast files (51 members) | daily weather per sub-county, past years | ML and statistical yield model (training, validation and testing) |
 | `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb` | WRF seasonal forecast (gridded) | daily forecast weather per sub-county | yield forecasts (`03`, Part 2) |
 
 **Run order:** `Ensembling_WRF_Forecast_Data` → `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv`.
 The ECMWF download → hindcast processing pair is independent and only needed to (re)build the training
-data for the statistical model.
+data for the statistical and machine learning models.
 
 ## 0. `Ensembling_WRF_Forecast_Data.ipynb` — building the WRF seasonal forecast file
 
