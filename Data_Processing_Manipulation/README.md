@@ -38,7 +38,7 @@ forecast file that the rest of the pipeline reads.
 **Stage 2: ensemble mean**
 1. Select members (`wrf_ensemble.n_members`, `member_order`: latest / earliest / spread).
 2. Keep only the days present in **every** selected member (lagged starts), optionally limited to
-   `day_start`–`day_end`.
+   `day_start`:`day_end`.
 3. Average each variable across members, ignoring missing values. The number of members N is written to
    the file and printed.
 4. Write `files.wrf_ensemble_mean`. For 2026: N = 6 members, 149 common days, 7 Aug 2026 – 2 Jan 2027.
