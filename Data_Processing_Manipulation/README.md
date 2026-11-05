@@ -14,7 +14,7 @@ first step of every run.
 The ECMWF download → hindcast processing pair is independent and only needed to (re)build the training
 data for the statistical and machine learning models.
 
-## 0. `Ensembling_WRF_Forecast_Data.ipynb` — building the WRF seasonal forecast file
+## 0. `Ensembling_WRF_Forecast_Data.ipynb`: building the WRF seasonal forecast file
 
 ICPAC runs WRF several times for each GHACOF, each run starting a day or a few hours apart (a **lagged
 ensemble**, e.g. 6 members started 2–6 August 2026). This notebook turns those runs into the single daily
