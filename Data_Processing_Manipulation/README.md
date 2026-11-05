@@ -141,28 +141,3 @@ with columns `Sub_County, time, tp, t2m, u10, d2m, e, mn2t24, mx2t24, wind_speed
 | Forecast window | `season.year`, `season.start`, `season.end` |
 | Hindcast years and months | `hindcast.year_start`, `year_end`, `months` |
 | Download years, area, variables; interpolation resolution; unit options | in the notebooks |
-
-## Things to check before relying on these tables
-
-These were found while documenting the code. They are not changed, because changing them would change
-results.
-
-1. **ECMWF accumulated variables are not converted to daily values.** In SEAS5, `tp`, `e`, `ssr` and `ssrd`
-   are totals accumulated since the forecast start. The hindcast notebook converts units but does not
-   difference consecutive days. The saved output shows this: `ssr` rises 16 → 30 → 46 → 62 MJ/m² over
-   the first four days. Differencing day to day (as `cumulative_to_daily` does in the crop water notebook)
-   would give daily values.
-2. **`mx2t24`, `mn2t24` and `ssr` come from a single WRF run, not the ensemble.** The "adding
-   ERA5-equivalent variables" cell reads T2MAX/T2MIN and ALBEDO from the listed files of one member in
-   `files.wrf_extra_vars_dir` (run started 3 Aug 2026). It joins them by position, not by date, so day 1
-   of that run is written onto day 1 of the ensemble (7 Aug), shifting these variables by about 4 days.
-   Stage 1 already places an ensemble mean of T2MAX/T2MIN and ALBEDO in the file (kept under their WRF
-   names), and these could be used instead.
-3. **Two WRF variables are not in the units their labels say.** In the 2026 file, evaporation `ie` is
-   stored in W/m² (it appears to be latent heat flux) and downward radiation `ssrd` in W/m². Neither matched a conversion rule, so the
-   CSVs carry `ie` ≈ −88 (labelled mm/day) and `ssrd` ≈ 310 (labelled MJ/m²). The notebook's own check
-   printed `ssr/ssrd = 0.07 — radiation units still look wrong`. Both originate in the ensembling
-   notebook: `ie` is WRF latent heat flux `LH` and `ssrd` is `SWDOWN`, both daily means in W/m². Converting W/m² to MJ/m²/day is × 0.0864;
-   converting latent heat flux to mm/day is ÷ 28.4.
-4. **Mavoko appears twice in the shapefile**, so the statistical and ML CSVs have 1,380 rows instead of
-   1,288 (Mavoko twice per day). See the main README.
