@@ -1,4 +1,4 @@
-# Hazard information — rainfall and SPI
+# Hazard information :rainfall and SPI
 
 **Notebook:** `Climate_Forecast_and_SPI_Information.ipynb`
 
