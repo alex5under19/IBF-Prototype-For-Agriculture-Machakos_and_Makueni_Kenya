@@ -34,18 +34,23 @@ computes centroids in UTM 36S.
 *How much cropland in each sub-county falls under each forecast dry or wet class?*
 
 **Method**
-1. Classify the continuous SPI forecast raster into 8 classes:
+1. Classify the continuous SPI forecast raster into 8 classes. These are the same ICPAC localised
+   thresholds and the same 8 map classes as `Hazard_Information/Climate_Forecast_and_SPI_Information.ipynb`,
+   so a pixel gets the same class in both. Each class includes its upper bound (SPI −0.84 is Severe
+   Drought; SPI +2.00 is Very Wet).
 
-   | Class | SPI range |
-   |---|---|
-   | 5 Extreme Drought | ≤ −2.00 |
-   | 4 Severe Drought | −2.00 to −1.50 |
-   | 3 Moderate Drought | −1.50 to −0.84 |
-   | 2 Mild Drought | −0.84 to −0.43 |
-   | 1 Near Normal | −0.43 to +0.84 |
-   | 6 Moderately Wet | +0.84 to +1.50 |
-   | 7 Very Wet | +1.50 to +2.00 |
-   | 8 Extremely Wet | ≥ +2.00 |
+   | Class | SPI range | Hazard_Information classes merged |
+   |---|---|---|
+   | 5 Extreme Drought | ≤ −1.50 | Extreme + Exceptional Drought |
+   | 4 Severe Drought | −1.50 to −0.84 | |
+   | 3 Moderate Drought | −0.84 to −0.43 | |
+   | 2 Mild Drought | −0.43 to −0.09 | |
+   | 1 Near Normal | −0.09 to +0.43 | Near Normal + Near Normal Wet |
+   | 6 Moderately Wet | +0.43 to +1.50 | Slightly Wet + Moderately Wet |
+   | 7 Very Wet | +1.50 to +2.00 | |
+   | 8 Extremely Wet | > +2.00 | |
+
+   Pixels with the raster's NoData value are left unclassified.
 
 2. Area of each class per sub-county (ha).
 3. Overlay the maize & beans cropland: cropland area in each class per sub-county.
@@ -60,7 +65,12 @@ computes centroids in UTM 36S.
    | 10–30 % | MEDIUM — enhanced monitoring |
    | < 10 % | LOW — routine monitoring |
 
-6. Sub-county profiles, maps, readiness tables and recommended dry and wet actions.
+6. **Charts:** a stacked bar of the 8 classes as % of each sub-county's cropland, and critical dry and
+   wet exposure charts showing the critical share used for the action level. In the critical charts the
+   bar colour is the sub-county's action level, and the dashed lines mark the 60 / 30 / 10 % cut-offs.
+   All three use the same cropland values as the action levels, profiles and maps, and show N
+   (sub-counties).
+7. Sub-county profiles, maps, readiness tables and recommended dry and wet actions.
 
 **Outputs:** `spi_hazard_classes.tif`, stacked class charts, critical dry and wet exposure charts, the
 regional summary, sub-county profiles, cropland % maps, and
@@ -116,7 +126,17 @@ done?*
    | Slight Gain | 1 |
    | Moderate Gain, High Gain, Near Normal | 0 |
 
-   Impact score = severity × cropland area (ha), rescaled so the highest sub-county = 100.
+   **Impact score** = severity × cropland area (ha), as a % of a fixed maximum: High Loss (4) on the
+   largest sub-county cropland area in Machakos and Makueni (both counties are always used, whatever
+   county is selected).
+
+   Impact score = severity × cropland area ÷ (4 × largest sub-county cropland area) × 100
+
+   The maximum does not depend on the forecast or on the county selected, so a score means the same in
+   every run, and comparing seasons is valid. A sub-county reaches 100 only with a High Loss on the
+   largest cropland area. A Slight Gain can reach at most 25, and only in the sub-county with the largest
+   cropland. The notebook prints the reference sub-county and area, and checks that the run's cropland
+   areas match the reference areas.
 
    | Impact score | Level | Recommended actions (summary) |
    |---|---|---|
@@ -136,12 +156,14 @@ visual, and `pipeline_outputs/<county>_yield_change_cropland.pkl` for 05.
 *How many people live on the cropland where yields are expected to change?*
 
 **Method**
-1. Take the cropland yield-change layer from 04. Keep the categories High Loss, Moderate Loss, Slight
-   Loss, Slight Gain and High Gain.
-2. **People affected** = sum of the rural population raster over that cropland, per sub-county and per
-   category.
-3. **Total population** = sum of the full population raster over the sub-county's cropland.
-4. **% affected** = people affected ÷ total population × 100.
+1. Take the cropland yield-change layer from 04. Keep every yield-change category (High, Moderate and
+   Slight Loss; Slight, Moderate and High Gain) except **Near Normal**, which means no significant change.
+2. **Population density to people:** both population rasters hold density (people/km², ~1 km pixels).
+   Each pixel is converted to a number of people: density × the pixel's area in km². For a geographic
+   raster the area is computed for each row, since it changes with latitude (~0.86 km² here).
+3. **People affected** = sum of rural people over that cropland, per sub-county and per category.
+4. **Total population** = sum of people from the full population raster over the sub-county's cropland.
+5. **% affected** = people affected ÷ total population × 100.
 
 **Outputs:** population affected bar chart, stacked bar, category distribution, IBF dashboard.
 
@@ -161,21 +183,26 @@ Run: `./run_pipeline.sh yield`, or open 01 → 05 in order.
 
 ## Limitations and things to check
 
-- **SPI class names differ from the hazard notebook.** The same SPI value can carry a different name in
-  02 and in `Hazard_Information`. For example, SPI −1.0 is "Moderate Drought" here but "Severe Drought"
-  there, and −1.7 is "Severe" here but "Extreme" there. Align the two before both appear in one bulletin.
-- In 02, the bar-chart colours use 75 / 50 / 25 % cut-offs while the action levels use 60 / 30 / 10 %.
-- **The impact score is relative to the worst sub-county in the run.** The top sub-county always scores
-  100 and is labelled "Extreme", even if its change is only a Slight Gain or Slight Loss. Read the level
-  together with the yield-change category.
 - 04 and Part 2 of the statistical model use slightly different yield-change bands for Makueni
   sub-counties (e.g. 25 % vs 26 %).
-- 05 counts Slight and High Gain areas as "affected" but not Moderate Gain or Near Normal.
-- 05 sums population density values; with ~1 km pixels this approximates people (see
-  `Exposure_Information/README.md`).
 - The ML model predicts nearly the same value every day (SD ≈ 0 for several sub-counties), so the
   forecast mainly reflects location rather than the season's weather. Check the model's skill on
   held-out years.
 - Mavoko appears twice in the shapefile, so its forecast averages two centroids over 184 rows.
 - The normal yield uses 2010–2023, while the statistical model trains on the years in
   `statistical_model`.
+
+## Changes on 10 November 2026 (results change)
+
+| Notebook | Change | Effect on results |
+|---|---|---|
+| 02 | SPI classes now use the `Hazard_Information` thresholds (table above) | More cropland is classed as Severe and Extreme Drought (now SPI ≤ −0.84 rather than ≤ −1.50), so the critical dry share and dry action levels rise. Near Normal is narrower, and Moderately Wet starts at +0.43 |
+| 02 | Critical dry and wet charts: bars show the cropland share used for the action level, coloured by that level, with lines at 60 / 30 / 10 % | Each bar's colour now matches the sub-county's action level. The wet chart now shows Moderately + Very + Extremely Wet, the share used for the wet action level (before: Very + Extremely Wet, on the whole sub-county area). The two charts now come after the action-level cell |
+| 02 | Stacked bar chart of the 8 classes now uses % of cropland (before: % of the whole sub-county area, although the axis said cropland); moved after the action-level cell | The chart now agrees with the action levels, profiles and maps |
+| 04 | Impact score on a fixed scale (see 04, step 5) | Scores are lower unless a sub-county has a large loss on a large cropland area. The top sub-county is no longer always 100 / Extreme |
+| 05 | Moderate Gain counted as affected; Near Normal still not | Sub-counties with a Moderate Gain now appear in the tables and charts |
+| 05 | Population density converted to people before summing | People affected and total population are about 14 % lower (pixels are ~0.86 km²). % affected is almost unchanged, since both are converted |
+
+Re-run 02, then 04 and 05 (03 is unchanged) before using the outputs. The saved outputs in the notebooks
+are from before these changes.
+

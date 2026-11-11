@@ -44,9 +44,10 @@ A value of −1 is drier than about 84 % of past seasons; +1 is wetter than abou
 | −2.00 to −1.50 | Extreme Drought | Extreme Drought |
 | ≤ −2.00 | Exceptional Drought | Extreme Drought |
 
-**Note:** `Yield_Forecasting_and_Impacts/02_Hazard_Exposure_SPI` classifies the same continuous SPI with
-different class names for the same values. For example, SPI −1.0 is "Severe Drought" here but "Moderate
-Drought" there. See that README before using both in one product.
+Each class includes its upper bound: SPI −0.84 is Severe Drought, SPI +2.00 is Very Wet.
+
+`Yield_Forecasting_and_Impacts/02_Hazard_Exposure_SPI` uses the same thresholds and the same 8 map classes
+(since 10 November 2026), so a pixel gets the same class in both notebooks.
 
 **Trend maps:** colour shows mm per decade. A separate raster (`_Significant_Trends_p005.tif`) keeps only
 pixels where the trend is significant (p < 0.05).

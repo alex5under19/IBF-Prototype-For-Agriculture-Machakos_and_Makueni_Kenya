@@ -60,8 +60,8 @@ wrf_ensemble:                    # Ensembling_WRF_Forecast_Data (builds files.wr
   day_end: null                  # e.g. "2026-12-31"
 
 hindcast:                        # ECMWF_Daily_Hindcast_Data_Processing
-  year_start: 2021
-  year_end: 2022
+  year_start: 1981
+  year_end: 2025
   months: [9, 10, 11, 12]
 
 statistical_model:               # Yield_Forecasting_Part1 (training period)
@@ -97,11 +97,13 @@ files:
   ecmwf_dir:          "{data}/ecmwf"                                     # ECMWF download target
   dem_dir:            "{data}/dem"
   cropland_raster:    "{data}/exposure/Machakos_Crop_land_2015.tif"
-  population_density: "{data}/exposure/population_Density.tif"
+  population_density: "{data}/exposure/Population_Density.tif"
   census_dir:         "{data}/census"
   yields:             "{data}/yields/Beans_Yields_2010_2024_capped.csv"
   farm_practices:     "{data}/yields/Final_agricultural_binary_data_2010_2025.csv"
-  yield_model:        "{data}/models/rf_tuned.pkl"
+  #yield_model:        "{data}/models/rf_tuned.pkl"
+  yield_model:        "{data}/models/xgb_tuned.pkl"
+  #yield_model:        "{data}/models/gb_tuned.pkl"
 
   # ---- produced by one notebook, read by another (read straight from the producer) ----
   cropland_shp:           "{outputs}/Exposure_Information/Machakos_Makueni_CropLand.shp"
@@ -117,5 +119,5 @@ files:
   # To switch, replace the path with the commented producer line.
   hindcast_climate_csv:   "{data}/climate/Final_sub_county_daily_climate_data_2010_2025.csv"
   # hindcast_climate_csv: "{outputs}/Data_Processing_Manipulation/Final_sub_county_daily_hindcast_data_{hindcast_start}_{hindcast_end}.csv"
-  vulnerability_csv:      "{data}/vulnerability/Vulnerability Information_1.csv"
+  vulnerability_csv:      "{data}/vulnerability/Vulnerability Information.csv"
   # vulnerability_csv:    "{outputs}/Vulnerability_Indicators_Information/Vulnerability_Information_!.csv"

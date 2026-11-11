@@ -38,9 +38,16 @@ forecast file that the rest of the pipeline reads.
 **Stage 2: ensemble mean**
 1. Select members (`wrf_ensemble.n_members`, `member_order`: latest / earliest / spread).
 2. Keep only the days present in **every** selected member (lagged starts), optionally limited to
+<<<<<<< HEAD
    `day_start`:`day_end`.
 3. Average each variable across members, ignoring missing values. The number of members N is written to
    the file and printed.
+=======
+   `day_start`–`day_end`.
+3. Average each variable across members, ignoring missing values. Every variable found in **any** member
+   is averaged over the members that have it, so T2MAX/T2MIN are kept even when one member has no
+   `wrfdaily` files. The number of members N is written to the file for each variable and printed.
+>>>>>>> Improved notebook:improved_data_processing and other scripts, read.me
 4. Write `files.wrf_ensemble_mean`. For 2026: N = 6 members, 149 common days, 7 Aug 2026 – 2 Jan 2027.
 
 **Checks:** rainfall must be ≥ 0, daily totals must add up to the cumulative total, and variables that
@@ -52,11 +59,19 @@ isolated extreme rainfall are flagged.
 | Variable | How it is computed |
 |---|---|
 | `d2m` dewpoint (K) | from ensemble `Q2` and `PSFC`, Magnus formula |
-| `mx2t24`, `mn2t24` (K) | `T2MAX` / `T2MIN` from the `wrfdaily` files in `files.wrf_extra_vars_dir` |
-| `ssr` net shortwave (J/m²) | ensemble `SWDOWN` × (1 − daily mean `ALBEDO` from the `wrfout` files in `files.wrf_extra_vars_dir`) × 86,400 |
+| `mx2t24`, `mn2t24` (K) | ensemble-mean `T2MAX` / `T2MIN` from Stage 2, on the same days as every other variable. Only if they are missing does the notebook fall back to the single-run `wrfdaily` files in `files.wrf_extra_vars_dir`, with a warning |
+| `ssr` net shortwave (J/m²) | ensemble `SWDOWN` × (1 − ensemble `ALBEDO`) × 86,400, both from Stage 2. Fallback for `ALBEDO`: the single-run `wrfout` files |
 
 **Renaming to ERA5 names:** a new file `files.wrf` is written with ERA5-style names, while the input is
 kept. The WRF `Times` text becomes a standard numeric `time` coordinate, so xarray reads it as dates.
+Two variables are also converted to ERA5 units, because WRF stores them as daily-mean fluxes (W/m²):
+
+| WRF | ERA5 name | Conversion | Units in `files.wrf` |
+|---|---|---|---|
+| `LH` latent heat flux | `ie` | × 86,400 s ÷ 2.45×10⁶ J/kg ÷ 1,000, sign reversed | m of water per day, negative = evaporation (ERA5 `e`) |
+| `SWDOWN` | `ssrd` | × 86,400 s | J/m² per day |
+
+All other variables keep their WRF units.
 
 | WRF | ERA5 name | | WRF | ERA5 name |
 |---|---|---|---|---|
@@ -91,6 +106,10 @@ of the default `run_pipeline.sh` run; use `./run_pipeline.sh download`.
 
 **Method**
 1. Open all daily files in `data/ecmwf/` and **average the 51 ensemble members**.
+   - **Accumulated variables to daily values.** In SEAS5, `tp`, `e`, `ssr` and `ssrd` are totals since the
+     forecast start (1 September). They are differenced along the lead time, within each start date, so
+     each day holds that day's total; the first lead time (0–24 h) is already a one-day total. Negative
+     rainfall from data packing is set to 0.
 2. Build a daily date axis: valid date = forecast start + lead time. Where start dates overlap, the
    first occurrence of each date is kept.
 3. Keep the season months and years in `config.yaml` → `hindcast`.
@@ -118,7 +137,9 @@ with columns `Sub_County, time, tp, t2m, u10, d2m, e, mn2t24, mx2t24, wind_speed
 2. Keep the forecast window (`season.start`–`season.end` of `season.year`).
 3. **Check units by their values**, converting only what is still in raw units: K → °C, m → mm,
    J/m² → MJ/m², downward radiation from per-second to per-day if it looks ~86,400× too small, and the
-   evaporation sign flipped to the ERA5 convention. Wind speed is computed from u and v.
+   evaporation sign flipped to the ERA5 convention. Wind speed is computed from u and v. A WRF file made
+   before 10 Nov 2026 still has `ie` and `ssrd` in W/m²; these are converted too (`ie` × 86,400 ÷ 2.45×10⁶
+   → mm/day, `ssrd` × 0.0864 → MJ/m²/day), so old and new files give the same table.
 4. Cut a box around the sub-counties (+0.25°) and interpolate from the native ~0.25° grid to **0.05°**,
    so each sub-county is covered by enough cells. The notebook warns if any has fewer than 3.
 5. Assign each grid cell to a sub-county once, by spatial join. If a sub-county caught no cell, the
@@ -141,3 +162,35 @@ with columns `Sub_County, time, tp, t2m, u10, d2m, e, mn2t24, mx2t24, wind_speed
 | Forecast window | `season.year`, `season.start`, `season.end` |
 | Hindcast years and months | `hindcast.year_start`, `year_end`, `months` |
 | Download years, area, variables; interpolation resolution; unit options | in the notebooks |
+<<<<<<< HEAD
+=======
+
+## Changes on 10 November 2026 (results change)
+
+Three problems found while documenting the code were fixed. **Outputs differ from earlier runs.**
+
+| Problem | Fix | Notebook |
+|---|---|---|
+| ECMWF `tp`, `e`, `ssr`, `ssrd` were season-to-date totals, not daily values (e.g. `ssr` rose 16 → 30 → 46 → 62 MJ/m² over the first four days) | Differenced along the lead time within each start date | `ECMWF_Daily_Hindcast_Data_Processing` |
+| `mx2t24`, `mn2t24` and `ssr` came from **one** WRF run (started 3 Aug), joined by position, so shifted ~4 days against the ensemble (starts 7 Aug). The ensemble T2MAX/T2MIN was missing because Stage 2 only kept the first member's variables, and that member had no `wrfdaily` files | Stage 2 keeps every variable found in any member. `mx2t24`/`mn2t24` now use the ensemble T2MAX/T2MIN (N = 5 of 6 members in 2026), and `ssr` uses the ensemble ALBEDO, all on the same days. The single-run files are only a fallback | `Ensembling_WRF_Forecast_Data` |
+| `ie` (latent heat flux) and `ssrd` stayed in W/m² but were labelled mm/day and MJ/m² (`ie` ≈ −88, `ssrd` ≈ 310; check printed `ssr/ssrd = 0.07`) | Converted to ERA5 units when writing `files.wrf`; the conversion notebook also handles older files still in W/m². Expected now: `ie` ≈ −3 mm/day, `ssrd` ≈ 22 MJ/m²/day, `ssr/ssrd` ≈ 0.8 | `Ensembling_WRF_Forecast_Data`, `Convert_WRF_…` |
+
+**To bring outputs up to date, re-run in this order:**
+1. `Ensembling_WRF_Forecast_Data`: Stage 1 is quick (existing member files are kept); Stage 2, the
+   added-variables cell and the rename cell rebuild `files.wrf`.
+2. `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv`, then every notebook that reads the WRF file or
+   its CSVs (hazard, crop water demand, pest risk, flash floods, `03`, Part 2).
+3. `ECMWF_Daily_Hindcast_Data_Processing`, if you use its table.
+
+**What will change downstream:** `mx2t24`/`mn2t24` values and dates (crop water demand ET₀, pest risk),
+aflatoxin solar suitability (`ssrd` now in MJ/m²/day), and the ML/statistical CSVs (`evaporation`,
+`solar_rad_downwards`, `e`, `ssrd` columns). Check that the ML model in `03` was trained with
+`solar_rad_downwards` in MJ/m²/day and `evaporation` in mm/day, since its predictions use these columns.
+
+## Things to check before relying on these tables
+
+1. **Mavoko appears twice in the shapefile**, so the statistical and ML CSVs have 1,380 rows instead of
+   1,288 (Mavoko twice per day). See the main README.
+2. **Part 1 of the statistical model divides `tp`, `ssrd` and `vsw` by 100.** Check this against the units
+   the hindcast table now has (`tp` mm/day, `ssrd` MJ/m²/day, `vsw` %) before linking it to Part 1.
+>>>>>>> Improved notebook:improved_data_processing and other scripts, read.me
