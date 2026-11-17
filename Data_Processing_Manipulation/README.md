@@ -243,32 +243,3 @@ Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same
 | Crop water demand levels: output folder and files | `files.cwd_return_periods_dir`, `files.cwd_levels_csv`, `files.cwd_levels_grid` |
 | Dry and wet return periods, reference scenario, trend test, minimum stage length | in `Crop_Water_Demand_Return_Periods` (method settings) |
 | Download years, area, variables; interpolation resolution; unit options | in the notebooks |
-
-## Changes on 10 November 2026 (results change)
-
-Three problems found while documenting the code were fixed. **Outputs differ from earlier runs.**
-
-| Problem | Fix | Notebook |
-|---|---|---|
-| ECMWF `tp`, `e`, `ssr`, `ssrd` were season-to-date totals, not daily values (e.g. `ssr` rose 16 → 30 → 46 → 62 MJ/m² over the first four days) | Differenced along the lead time within each start date | `ECMWF_Daily_Hindcast_Data_Processing` |
-| `mx2t24`, `mn2t24` and `ssr` came from **one** WRF run (started 3 Aug), joined by position, so shifted ~4 days against the ensemble (starts 7 Aug). The ensemble T2MAX/T2MIN was missing because Stage 2 only kept the first member's variables, and that member had no `wrfdaily` files | Stage 2 keeps every variable found in any member. `mx2t24`/`mn2t24` now use the ensemble T2MAX/T2MIN (N = 5 of 6 members in 2026), and `ssr` uses the ensemble ALBEDO, all on the same days. The single-run files are only a fallback | `Ensembling_WRF_Forecast_Data` |
-| `ie` (latent heat flux) and `ssrd` stayed in W/m² but were labelled mm/day and MJ/m² (`ie` ≈ −88, `ssrd` ≈ 310; check printed `ssr/ssrd = 0.07`) | Converted to ERA5 units when writing `files.wrf`; the conversion notebook also handles older files still in W/m². Expected now: `ie` ≈ −3 mm/day, `ssrd` ≈ 22 MJ/m²/day, `ssr/ssrd` ≈ 0.8 | `Ensembling_WRF_Forecast_Data`, `Convert_WRF_…` |
-
-**To bring outputs up to date, re-run in this order:**
-1. `Ensembling_WRF_Forecast_Data`: Stage 1 is quick (existing member files are kept); Stage 2, the
-   added-variables cell and the rename cell rebuild `files.wrf`.
-2. `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv`, then every notebook that reads the WRF file or
-   its CSVs (hazard, crop water demand, pest risk, flash floods, `03`, Part 2).
-3. `ECMWF_Daily_Hindcast_Data_Processing`, if you use its table.
-
-**What will change downstream:** `mx2t24`/`mn2t24` values and dates (crop water demand ET₀, pest risk),
-aflatoxin solar suitability (`ssrd` now in MJ/m²/day), and the ML/statistical CSVs (`evaporation`,
-`solar_rad_downwards`, `e`, `ssrd` columns). Check that the ML model in `03` was trained with
-`solar_rad_downwards` in MJ/m²/day and `evaporation` in mm/day, since its predictions use these columns.
-
-## Things to check before relying on these tables
-
-1. **Mavoko appears twice in the shapefile**, so the statistical and ML CSVs have 1,380 rows instead of
-   1,288 (Mavoko twice per day). See the main README.
-2. **Part 1 of the statistical model divides `tp`, `ssrd` and `vsw` by 100.** Check this against the units
-   the hindcast table now has (`tp` mm/day, `ssrd` MJ/m²/day, `vsw` %) before linking it to Part 1.
