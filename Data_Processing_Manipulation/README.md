@@ -9,10 +9,14 @@ first step of every run.
 | `ECMWF_Data_Download.ipynb` | Copernicus CDS requests | ECMWF SEAS5 hindcast NetCDF files | hindcast processing before models training |
 | `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | ECMWF hindcast files (51 members) | daily weather per sub-county, past years | ML and statistical yield model (training, validation and testing) |
 | `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb` | WRF seasonal forecast (gridded) | daily forecast weather per sub-county | yield forecasts (`03`, Part 2) |
+| `Pest_Risk_Return_Periods.ipynb` | daily hindcast (`Ensemble_Climate_Data_daily_units.nc`) run through the pest models | return periods of pest risk and the **IBF thresholds** (2-, 5-, 20-season levels) per sub-county and per grid cell | `Pest_Risk_Occurrence/Pest_Disease_Risk_Estimation` (when `pest_risk.level_source: return_periods`) |
+| `Crop_Water_Demand_Return_Periods.ipynb` | daily hindcast run through the FAO-56 bean water model | return periods of water availability and the **IBF levels** (1-in-2, 1-in-5, 1-in-20 dry; 1-in-5, 1-in-20 wet) per scenario, week, stage, season and grid cell | `Crop_Water_Demand_Estimation/Crop_Water_Demand_WRF_FAO56` (when `crop_water_demand.level_source: return_periods`) |
 
 **Run order:** `Ensembling_WRF_Forecast_Data` → `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv`.
-The ECMWF download → hindcast processing pair is independent and only needed to (re)build the training
-data for the statistical and machine learning models.
+The ECMWF download → hindcast processing pair builds the training data for the statistical and machine
+learning models, and the daily hindcast file that `Pest_Risk_Return_Periods` needs:
+`ECMWF_Data_Download` → `ECMWF_Daily_Hindcast_Data_Processing` → `Pest_Risk_Return_Periods` and
+`Crop_Water_Demand_Return_Periods` → (pest and crop water demand notebooks).
 
 ## 0. `Ensembling_WRF_Forecast_Data.ipynb`: building the WRF seasonal forecast file
 
@@ -38,16 +42,10 @@ forecast file that the rest of the pipeline reads.
 **Stage 2: ensemble mean**
 1. Select members (`wrf_ensemble.n_members`, `member_order`: latest / earliest / spread).
 2. Keep only the days present in **every** selected member (lagged starts), optionally limited to
-<<<<<<< HEAD
-   `day_start`:`day_end`.
-3. Average each variable across members, ignoring missing values. The number of members N is written to
-   the file and printed.
-=======
    `day_start`–`day_end`.
 3. Average each variable across members, ignoring missing values. Every variable found in **any** member
    is averaged over the members that have it, so T2MAX/T2MIN are kept even when one member has no
    `wrfdaily` files. The number of members N is written to the file for each variable and printed.
->>>>>>> Improved notebook:improved_data_processing and other scripts, read.me
 4. Write `files.wrf_ensemble_mean`. For 2026: N = 6 members, 149 common days, 7 Aug 2026 – 2 Jan 2027.
 
 **Checks:** rainfall must be ≥ 0, daily totals must add up to the cumulative total, and variables that
@@ -154,16 +152,98 @@ with columns `Sub_County, time, tp, t2m, u10, d2m, e, mn2t24, mx2t24, wind_speed
 | `WRF_daily_data_statistical.csv` | legacy ERA5 names (`e`, `stl1`, `vsw`) to match the hindcast table | Yield_Forecasting_Part2 |
 | `WRF_daily_data_ML.csv` | descriptive names (`air_temperature`, `rainfall`, …) plus sub-county centroid longitude/latitude; no date column by default (`ML_INCLUDE_TIME`) | 03_Yield_Forecast |
 
+## 4. `Pest_Risk_Return_Periods.ipynb`: IBF thresholds for pest and disease risk
+
+*How unusual is a week's pest risk, and from what risk value should a week be Be Aware, High Risk or
+Extreme Risk?*
+
+**Method**
+1. Runs the **same** fall armyworm, aphid and aflatoxin models as `Pest_Disease_Risk_Estimation` (copied
+   unchanged; if a model changes there, change it here too) on every hindcast season,
+   `hindcast.year_start`–`year_end` (1981–2025, N = 45), for both planting dates in `crop_calendar`.
+2. Weekly risk from the planting date, as in the forecast notebook (complete weeks only), for the study
+   area, each county, each sub-county and each 0.01° grid cell.
+3. One value per season: the **peak weekly risk** (annual block maximum).
+4. **Return periods:** empirical (Weibull plotting position) and GEV fitted by L-moments, with bootstrap
+   95 % CI; checks for trend (Mann–Kendall), independence (lag-1) and fit (KS, Q–Q).
+5. **IBF thresholds:** the weekly risk reached once in **2 seasons (Be Aware)**, **5 (High Risk)** and
+   **20 (Extreme Risk)**. Fitted to Scenario 1's planting date and applied to both scenarios. GEV with a
+   linear trend in location, levels taken for `season.year` (`THRESHOLD_METHOD = "nonstationary"`).
+6. The same fit for every grid cell, every 0.05° (`SPATIAL_FIT_RES`), interpolated to 0.01°.
+
+**Outputs** (in `outputs/Data_Processing_Manipulation/Pest_Return_Periods/`)
+
+| File | Contents | Read by |
+|---|---|---|
+| `pest_ibf_thresholds_from_return_periods.csv` (`files.pest_thresholds_csv`) | Be Aware / High Risk / Extreme Risk levels per model and unit: `STUDY AREA`, `Machakos County`, `Makueni County`, each sub-county | `Pest_Disease_Risk_Estimation` |
+| `pest_ibf_thresholds_gridded.nc` (`files.pest_thresholds_grid`) | the same levels for every 0.01° cell (`be_aware`, `high_risk`, `extreme_risk`, `trend_per_decade`, `fit_method`) | `Pest_Disease_Risk_Estimation` |
+| `pest_ibf_thresholds_check.csv`, `pest_ibf_thresholds_gridded_summary.csv` | checks: share of seasons reaching each level (should be ≈ 50 / 20 / 5 %); cell vs area levels | — |
+| `hindcast_weekly_risk.csv`, `hindcast_seasonal_series.csv`, `return_levels_peak_weekly_risk.csv`, `return_periods_ibf_thresholds.csv`, `return_period_diagnostics.csv`, `lit_*.csv`, Fig1–Fig8 | weekly and seasonal hindcast risk, return levels, diagnostics, figures | — |
+
+**When to run:** after `ECMWF_Daily_Hindcast_Data_Processing`, before the pest notebook, **once per
+season**: the levels are set for `season.year`, and the pest notebook stops if the year or the reference
+planting date do not match. About 10–20 minutes (grid-cell fits, all CPU cores).
+
+**Limitation (interim):** the levels come from the ECMWF SEAS5 hindcast (1° ensemble mean) and are applied
+to the WRF forecast. WRF keeps more extremes than a smoothed ensemble mean, so WRF weeks may reach the
+levels more often than once in T seasons. When a WRF hindcast is available, point
+`files.hindcast_daily_nc` at it (same variable names and units) and set `return_periods.hindcast_name`;
+nothing else changes. `Crop_Water_Demand_Return_Periods` (section 5) reads the same hindcast.
+
+## 5. `Crop_Water_Demand_Return_Periods.ipynb`: IBF levels for bean water availability
+
+*How dry (or wet) is this week, stage or season for a bean crop, compared with the same window in past
+seasons?*
+
+**Method**
+1. Runs the **same** FAO-56 model as `Crop_Water_Demand_WRF_FAO56` (Hargreaves–Samani ET₀, dry-bean stages
+   and Kc, WA = 0.8·P − ETc; copied unchanged) on every hindcast season, `hindcast.year_start`–`year_end`,
+   for both planting dates.
+2. Mean WA over each **window**: every 7-day week from planting, each crop stage (stages with fewer than 7
+   days in the season get no levels), and the season. For the study area, each county, each sub-county and
+   each 0.01° grid cell.
+3. Each window is compared only with the same window in the other seasons (as for the SPEI). Generalized
+   logistic distribution by L-moments; Mann–Kendall trend, applied (Sen's slope) where p < 0.05, with
+   levels given for `season.year`.
+4. **Dry levels:** WA reached or undercut once in 2 (Be Aware), 5 (High) and 20 (Extreme) seasons.
+   **Wet flags:** WA reached or exceeded once in 5 and 20 seasons.
+5. Levels are fitted to Scenario 1 and used for Scenario 2 wherever its window covers the same days
+   after planting (all weeks, initial and development stages); otherwise Scenario 2 gets its own fit.
+   Recorded as `levels_from`.
+
+**Outputs** (in `outputs/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods/`)
+
+| File | Contents | Read by |
+|---|---|---|
+| `cwd_wa_levels_gridded.nc` (`files.cwd_levels_grid`) | levels per scenario, window and 0.01° cell (`s1_be_aware`, `s1_high`, `s1_extreme`, `s1_wet_high`, `s1_wet_extreme`, trend; same for `s2_`), with each window's DAP range | `Crop_Water_Demand_WRF_FAO56` |
+| `cwd_wa_levels_area.csv` (`files.cwd_levels_csv`) | the same levels for the study area, each county and sub-county | — (tables, bulletins) |
+| `windows_hindcast_vs_forecast.csv`, `hindcast_wa_by_window.csv`, `check_fit.csv`, `check_level_frequencies.csv`, `check_fixed_deficit_thresholds.csv`, Fig1–Fig4 | windows, hindcast WA, checks (fit, trend, share of seasons at each level ≈ 50 / 20 / 5 %, comparison with the fixed deficit classes), figures | — |
+
+**When to run:** after `ECMWF_Daily_Hindcast_Data_Processing`, before the crop water demand notebook,
+**once per season** (levels are set for `season.year`; the forecast notebook stops if the year or the
+planting dates do not match).
+
+**Limitation (interim):** as for the pests, ECMWF SEAS5 hindcast levels applied to the WRF forecast. The
+ensemble mean smooths weekly rainfall, so wet extremes in particular are underestimated. The hindcast ends
+on 30 Dec, so the season window is one day shorter than the forecast's.
+
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). `Pest_Risk_Return_Periods`: Fig7 (grid-cell thresholds, one band per model × level) and Fig8 (example classes, one band per model × scenario). `Crop_Water_Demand_Return_Periods`: Fig3 (grid-cell High and Extreme dry WA levels per stage and season) and Fig4 (example classes). The other figures are charts.
+
 ## Settings
 
 | Item | Where |
 |---|---|
 | WRF file, ECMWF folder, shapefiles | `files.wrf`, `files.ecmwf_dir`, `files.subcounty_shp`, `files.county_shp` in `config.yaml` |
 | Forecast window | `season.year`, `season.start`, `season.end` |
-| Hindcast years and months | `hindcast.year_start`, `year_end`, `months` |
+| Hindcast years and months | `hindcast.year_start`, `year_end`, `months` (also the reference period of the pest thresholds) |
+| Pest thresholds: hindcast file and name, output folder and files | `files.hindcast_daily_nc`, `return_periods.hindcast_name`, `files.pest_return_periods_dir`, `files.pest_thresholds_csv`, `files.pest_thresholds_grid` |
+| Return periods of the levels (2 / 5 / 20), reference scenario, trend method, grid-fit resolution | in `Pest_Risk_Return_Periods` (method settings) |
+| Crop water demand levels: output folder and files | `files.cwd_return_periods_dir`, `files.cwd_levels_csv`, `files.cwd_levels_grid` |
+| Dry and wet return periods, reference scenario, trend test, minimum stage length | in `Crop_Water_Demand_Return_Periods` (method settings) |
 | Download years, area, variables; interpolation resolution; unit options | in the notebooks |
-<<<<<<< HEAD
-=======
 
 ## Changes on 10 November 2026 (results change)
 
@@ -193,4 +273,3 @@ aflatoxin solar suitability (`ssrd` now in MJ/m²/day), and the ML/statistical C
    1,288 (Mavoko twice per day). See the main README.
 2. **Part 1 of the statistical model divides `tp`, `ssrd` and `vsw` by 100.** Check this against the units
    the hindcast table now has (`tp` mm/day, `ssrd` MJ/m²/day, `vsw` %) before linking it to Part 1.
->>>>>>> Improved notebook:improved_data_processing and other scripts, read.me

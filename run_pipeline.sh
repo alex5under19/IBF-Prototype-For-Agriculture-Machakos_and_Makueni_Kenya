@@ -4,6 +4,8 @@
 #   ./run_pipeline.sh                run every stage except the WRF ensembling and ECMWF download
 #   ./run_pipeline.sh ensemble       build the WRF forecast file from raw WRF runs (once per season, first)
 #   ./run_pipeline.sh yield hazard   run only the named stages, in the order given
+#   ./run_pipeline.sh pest_thresholds pests   pest IBF thresholds from the hindcast (~10-20 min), then the pest forecast
+#   ./run_pipeline.sh water_thresholds water  crop water demand IBF levels from the hindcast, then the water forecast
 #   ./run_pipeline.sh --list         list the stages
 #
 # Executed copies (with outputs) go to $IBF_ROOT/outputs/executed_notebooks/<stage>/.
@@ -33,6 +35,8 @@ declare -A STAGES=(
   [download]="Data_Processing_Manipulation/ECMWF_Data_Download.ipynb"
   [processing]="Data_Processing_Manipulation/ECMWF_Daily_Hindcast_Data_Processing.ipynb
                 Data_Processing_Manipulation/Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb"
+  [pest_thresholds]="Data_Processing_Manipulation/Pest_Risk_Return_Periods.ipynb"
+  [water_thresholds]="Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods.ipynb"
   [hazard]="Hazard_Information/Climate_Forecast_and_SPI_Information.ipynb"
   [exposure]="Exposure_Information/Processing_Beans_Maize_Crop_Land_Information.ipynb
               Exposure_Information/Rural_Population_Density_Exposure_Information.ipynb"
@@ -48,7 +52,7 @@ declare -A STAGES=(
            Yield_Forecasting_and_Impacts/04_Yield_Impact_Assessment.ipynb
            Yield_Forecasting_and_Impacts/05_Population_Affected.ipynb"
 )
-DEFAULT_ORDER=(processing hazard exposure vulnerability water pests floods statistical yield)
+DEFAULT_ORDER=(processing pest_thresholds water_thresholds hazard exposure vulnerability water pests floods statistical yield)
 ALL_ORDER=(ensemble download "${DEFAULT_ORDER[@]}")
 
 if [[ "${1:-}" == "--list" ]]; then

@@ -70,6 +70,20 @@ statistical_model:               # Yield_Forecasting_Part1 (training period)
 
 yield_forecast:                  # 03_Yield_Forecast
   prediction_source: ML          # ML | STATISTICAL  (STATISTICAL needs Part 2 run first)
+  model: xgb_tuned               # ML model: rf_tuned | xgb_tuned | gb_tuned  -> <files.yield_model_dir>/<model>.pkl
+
+pest_risk:                       # Pest_Disease_Risk_Estimation
+  level_source: return_periods   # return_periods | fixed
+                                 #   return_periods: 2-, 5-, 20-season levels from Pest_Risk_Return_Periods (run it first)
+                                 #   fixed:          the 0.20 / 0.50 / 0.70 cut-offs
+
+crop_water_demand:               # Crop_Water_Demand_WRF_FAO56
+  level_source: return_periods   # return_periods | fixed
+                                 #   return_periods: 1-in-2, 1-in-5, 1-in-20 dry levels from Crop_Water_Demand_Return_Periods (run it first)
+                                 #   fixed:          the relative-deficit thresholds in the notebook
+
+return_periods:                  # Pest_Risk_Return_Periods and Crop_Water_Demand_Return_Periods
+  hindcast_name: "ECMWF SEAS5 ensemble mean"   # shown on the outputs; change when a WRF hindcast is used
 
 exposure:
   pop_year: 2021                 # year in the rural population raster name
@@ -101,9 +115,7 @@ files:
   census_dir:         "{data}/census"
   yields:             "{data}/yields/Beans_Yields_2010_2024_capped.csv"
   farm_practices:     "{data}/yields/Final_agricultural_binary_data_2010_2025.csv"
-  #yield_model:        "{data}/models/rf_tuned.pkl"
-  yield_model:        "{data}/models/xgb_tuned.pkl"
-  #yield_model:        "{data}/models/gb_tuned.pkl"
+  yield_model_dir:    "{data}/models"                                    # rf_tuned.pkl, xgb_tuned.pkl, gb_tuned.pkl; choose with yield_forecast.model
 
   # ---- produced by one notebook, read by another (read straight from the producer) ----
   cropland_shp:           "{outputs}/Exposure_Information/Machakos_Makueni_CropLand.shp"
@@ -113,6 +125,17 @@ files:
   wrf_ml_csv:             "{outputs}/Data_Processing_Manipulation/WRF_daily_data_ML.csv"
   wrf_statistical_csv:    "{outputs}/Data_Processing_Manipulation/WRF_daily_data_statistical.csv"
   statistical_prediction: "{outputs}/Statistical_Bean_Forecasting_Socio-economic/prediction_{year}_vs_historical.csv"
+
+  # ---- return periods and IBF thresholds (written by Data_Processing_Manipulation/*_Return_Periods) ----
+  # A WRF hindcast can replace the ECMWF one later: point hindcast_daily_nc at it (same variable names and units)
+  # and change return_periods.hindcast_name.
+  hindcast_daily_nc:      "{outputs}/Data_Processing_Manipulation/Ensemble_Climate_Data_daily_units.nc"   # ECMWF_Daily_Hindcast_Data_Processing
+  pest_return_periods_dir: "{outputs}/Data_Processing_Manipulation/Pest_Return_Periods"
+  pest_thresholds_csv:    "{outputs}/Data_Processing_Manipulation/Pest_Return_Periods/pest_ibf_thresholds_from_return_periods.csv"   # study area, counties, sub-counties
+  pest_thresholds_grid:   "{outputs}/Data_Processing_Manipulation/Pest_Return_Periods/pest_ibf_thresholds_gridded.nc"              # per 0.01 deg grid cell
+  cwd_return_periods_dir: "{outputs}/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods"
+  cwd_levels_csv:         "{outputs}/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods/cwd_wa_levels_area.csv"      # study area, counties, sub-counties
+  cwd_levels_grid:        "{outputs}/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods/cwd_wa_levels_gridded.nc"   # per 0.01 deg grid cell, read by Crop_Water_Demand_WRF_FAO56
 
   # ---- produced upstream, but kept on the existing file until the producer matches ----
   # The producer's current output does not yet fit the consumer (see README, "Handoffs to finish").

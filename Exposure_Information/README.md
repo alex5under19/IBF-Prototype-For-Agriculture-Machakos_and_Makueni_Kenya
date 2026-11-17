@@ -43,6 +43,11 @@ In the 2021 surface, about 87 % of pixels in Machakos and Makueni are rural.
 | `Machakos_Makueni_population_<pop_year>.tif` | rural pixels only; `05` uses it for people living on affected cropland |
 | `Machakos_Makueni_Population_Density_Histogram.png`, `Machakos_Makueni_Rural_Population_<pop_year>.png` | figures |
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). Cropland map (code 1 = maize & beans cropland, on the 30 m cropland grid) and rural population density map (people/km², rural pixels only, on the population grid). Both keep their source raster's grid and CRS.
+
 ## Inputs and settings
 
 | Item | Where |

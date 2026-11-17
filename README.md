@@ -36,12 +36,14 @@ Developed at ICPAC (IGAD Climate Prediction and Applications Centre).
 | | `ECMWF_Data_Download.ipynb` | Downloads ECMWF SEAS5 (system 51) daily hindcasts from the Copernicus CDS |
 | | `ECMWF_Daily_Hindcast_Data_Processing.ipynb` | Ensemble mean → daily table per sub-county (hindcast weather for model training) |
 | | `Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv.ipynb` | WRF forecast → daily table per sub-county (statistical and ML input CSVs) |
+| | `Pest_Risk_Return_Periods.ipynb` | Pest models run on the 1981–2025 hindcast → return periods and IBF thresholds (2-, 5-, 20-season levels) per sub-county and per grid cell, used by the pest notebook |
+| | `Crop_Water_Demand_Return_Periods.ipynb` | FAO-56 bean water model run on the hindcast → dry (1-in-2, 5, 20) and wet levels of water availability per week, stage, season and grid cell, used by the crop water demand notebook |
 | `Hazard_Information/` | `Climate_Forecast_and_SPI_Information.ipynb` | Rainfall climatology, trends, seasonal anomaly, SPI forecast and drought classes |
 | `Exposure_Information/` | `Processing_Beans_Maize_Crop_Land_Information.ipynb` | Maize & beans cropland raster, map and polygons |
 | | `Rural_Population_Density_Exposure_Information.ipynb` | Rural population density (≤ 300 people/km²) |
 | `Vulnerability_Indicators_Information/` | `Vulnerability_Indicators_Processing.ipynb` | KNBS 2019 census → sub-county vulnerability indicators (%) |
-| `Crop_Water_Demand_Estimation/` | `Crop_Water_Demand_WRF_FAO56.ipynb` | **Impact estimation:** beans water availability (P − ETc, FAO-56) for two planting scenarios |
-| `Pest_Risk_Occurrence/` | `Pest_Disease_Risk_Estimation.ipynb` | **Impact estimation:** weekly fall armyworm, aphid and aflatoxin risk with IBF actions |
+| `Crop_Water_Demand_Estimation/` | `Crop_Water_Demand_WRF_FAO56.ipynb` | **Impact estimation:** beans water availability (P − ETc, FAO-56) for two planting scenarios; levels from the return-period WA levels or fixed deficit thresholds |
+| `Pest_Risk_Occurrence/` | `Pest_Disease_Risk_Estimation.ipynb` | **Impact estimation:** weekly fall armyworm, aphid and aflatoxin risk with IBF actions; levels from the return-period thresholds or fixed cut-offs |
 | `Flash_Floods_Risks_Estimation/` | `Flash_Flood_conditions_Estimtations.ipynb` | **Impact estimation:** daily flood-prone conditions from rain, soil moisture and terrain |
 | `Statistical_Bean_Forecasting_Socio-economic/` | `Yield_Forecasting_Part1_Data_Preparation_EDA.ipynb` | Builds the yield + climate + farm practice + socio-economic dataset; EDA |
 | | `Yield_Forecasting_Part2_Model_and_Prediction.ipynb` | PCA regression model, OND yield forecast, scenarios, yield-change maps |
@@ -54,12 +56,15 @@ Each folder has its own `README.md` with inputs, outputs and settings.
 ```
 0  Data_Processing_Manipulation    Ensembling_WRF_Forecast_Data          (once per season; builds files.wrf)
 1  Data_Processing_Manipulation    Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv
-                                   ECMWF_Data_Download → ECMWF_Daily_Hindcast_Data_Processing  (only to rebuild training data)
+                                   ECMWF_Data_Download → ECMWF_Daily_Hindcast_Data_Processing  (training data and the daily hindcast file)
+                                   Pest_Risk_Return_Periods             (once per season; pest IBF thresholds, ~10–20 min)
+                                   Crop_Water_Demand_Return_Periods     (once per season; crop water demand IBF levels)
 2  Hazard_Information              Climate_Forecast_and_SPI_Information
 3  Exposure_Information            Processing_Beans_Maize_Crop_Land_Information
                                    Rural_Population_Density_Exposure_Information
 4  Vulnerability_Indicators_Information
-5  Impact estimations (independent; each needs only the WRF file + shapefile, and the DEM for floods)
+5  Impact estimations (independent; each needs the WRF file + shapefile, the DEM for floods,
+   and the return-period levels when pest_risk / crop_water_demand level_source = return_periods)
      Crop_Water_Demand_Estimation
      Pest_Risk_Occurrence
      Flash_Floods_Risks_Estimation
@@ -93,7 +98,8 @@ cd /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agri
 | `crop_calendar` | planting dates of scenarios 1 and 2, which scenarios to run |
 | `climatology` | SPI / anomaly baseline period |
 | `study_area` | county (`Machakos` / `Makueni` / `both`), per-notebook county overrides, census county codes for the vulnerability notebook |
-| `hindcast`, `statistical_model`, `yield_forecast`, `exposure` | module settings (hindcast years, training period, ML vs statistical, population year) |
+| `hindcast`, `statistical_model`, `yield_forecast`, `exposure` | module settings (hindcast years, training period, ML vs statistical and which ML model — `rf_tuned` / `xgb_tuned` / `gb_tuned`, population year) |
+| `pest_risk`, `crop_water_demand`, `return_periods` | pest and crop water demand IBF levels from return periods or fixed thresholds; name of the hindcast the levels come from |
 | `files` | every input file, and every file one notebook passes to another |
 
 Each notebook's first cell (**SETTINGS**) reads `config.yaml`, prints the config file, root, season
@@ -130,8 +136,9 @@ python -m ipykernel install --user --name ibf --display-name "Python (ibf)"
 ```
 
 The notebooks were last run with Python 3.10 (cluster) and 3.13 (laptop).
-`03_Yield_Forecast.ipynb` loads a pickled scikit-learn model (`rf_tuned.pkl`): use the same
-scikit-learn version that trained it, or the model may fail to load or predict differently.
+`03_Yield_Forecast.ipynb` loads the pickled ML model chosen with `yield_forecast.model` (`rf_tuned`,
+`xgb_tuned` or `gb_tuned`): use the scikit-learn (and, for `xgb_tuned`, xgboost) version that trained
+it, or the model may fail to load or predict differently.
 
 ### 5. ECMWF download only — CDS API key
 
@@ -153,8 +160,10 @@ Never commit this file.
 **Headless (batch job):**
 
 ```bash
-./run_pipeline.sh                 # everything except the ECMWF download, in order
+./run_pipeline.sh                 # everything except the WRF ensembling and ECMWF download, in order
 ./run_pipeline.sh yield           # only 01–05
+./run_pipeline.sh pest_thresholds pests   # pest IBF thresholds from the hindcast, then the pest forecast
+./run_pipeline.sh water_thresholds water  # crop water demand IBF levels from the hindcast, then the water forecast
 ./run_pipeline.sh --list          # show the stages
 ```
 
@@ -166,6 +175,49 @@ sbatch --job-name=ibf --time=06:00:00 --mem=64G --wrap="cd /home/forecast/OGELO/
 ```
 
 ---
+
+## Dashboard layers (GeoTIFF)
+
+Every **map** the notebooks save as PNG is also written as a **GeoTIFF of the values it shows** (data, not a
+picture), ready to load into a dashboard, QGIS or Python. Charts and tables (bars, heatmaps, return-period
+curves, action tables) stay PNG only.
+
+**Conventions (same in every module)**
+
+| | |
+|---|---|
+| Where | a `geotiff/` folder next to the PNGs, **same file name** as the map PNG (`.tif`) |
+| Bands | one band per map panel, named after the panel (band description and `NAME` tag); a single map = one band |
+| Grid and CRS | EPSG:4326, north-up, georeferenced on cell edges. Exposure layers keep their source raster's grid and CRS. An irregular grid (WRF latitudes, flash floods) is resampled to a regular one by nearest neighbour (`RESAMPLED` tag) |
+| Continuous values | float32, NoData −9999, units in the `UNITS` tag (mm, mm/day, t/ha, %, days, people/km², risk 0–1) |
+| Class maps | uint8 class codes, NoData 255, with the map's colour table embedded (renders as on the PNG in QGIS). The `CLASSES` tag holds `{code: label}` and `COLORS` `{code: hex}` |
+| Sub-county maps | polygons rasterised at 0.01° (cropland-only maps at 0.001°, ~110 m); a cell takes the value of the polygon containing its centre |
+| Metadata | `PRODUCT`, `NOTEBOOK`, `SEASON`, `STUDY_AREA`, plus product tags such as `WEEK`, `WINDOW`, `DAP`, `STAGE`, `SCENARIO`, `LEVEL_SOURCE` |
+| Format | DEFLATE-compressed, tiled when larger than 256 × 256 |
+
+**Class codes**
+
+| Product | Codes |
+|---|---|
+| Pest weekly maps and aphid action maps | 0 No Risk · 1 Be Aware · 2 High Risk · 3 Extreme Risk · 4 Not susceptible stage; each also has a `_risk.tif` with the weekly risk (0–1) |
+| Crop water demand IBF maps | 1 Red · 2 Orange · 3 Yellow · 4 Green (labels follow `crop_water_demand.level_source`) |
+| Hazard SPI classification | 1 Extreme Drought … 5 Near Normal … 8 Extremely Wet (driest to wettest; = Hazard map codes −3…4, + 4) |
+| Yield change category (04, cropland) | 1 High Loss · 2 Moderate Loss · 3 Slight Loss · 4 Near Normal · 5 Slight Gain · 6 Moderate Gain · 7 High Gain |
+| Statistical Part 2 category maps | 1 High Loss · 2 Moderate Loss · 3 Slight Loss · 4 No Change · 5 Slight Gain · 6 Moderate Gain · 7 High Gain |
+| Return-period example maps | pests 0–3 as above; crop water demand 1–4 as above |
+
+**Reading labels in Python**
+
+```python
+import json, rasterio
+with rasterio.open("geotiff/ibf_week03_mid_20261029_20261104.tif") as src:
+    codes = src.read(1, masked=True)
+    labels = json.loads(src.tags()["CLASSES"])      # {"1": "Extreme ...", ...}
+    print(src.descriptions, src.tags()["UNITS"], labels)
+```
+
+The helper that writes them is the `GEOTIFF EXPORT` cell near the top of each mapping notebook
+(`save_geotiff`, `save_da_geotiff`, `save_rio_geotiff`, `save_polygon_geotiff`).
 
 ## Linked notebooks
 
@@ -182,6 +234,9 @@ consumer reads the file straight from the producer's output folder:
 | `wrf_statistical_csv` | Convert_WRF_Ensembled_Forecast_data_to_sub-county_csv | Yield_Forecasting_Part2 |
 | `statistical_prediction` | Yield_Forecasting_Part2 | 03 (when `prediction_source: STATISTICAL`) |
 | `ecmwf_dir` | ECMWF_Data_Download | ECMWF_Daily_Hindcast_Data_Processing |
+| `hindcast_daily_nc` | ECMWF_Daily_Hindcast_Data_Processing | Pest_Risk_Return_Periods, Crop_Water_Demand_Return_Periods |
+| `pest_thresholds_csv`, `pest_thresholds_grid` | Pest_Risk_Return_Periods | Pest_Disease_Risk (`pest_risk.level_source: return_periods`) |
+| `cwd_levels_grid` | Crop_Water_Demand_Return_Periods | Crop_Water_Demand_WRF_FAO56 (`crop_water_demand.level_source: return_periods`) |
 | `hindcast_climate_csv` | ECMWF_Daily_Hindcast_Data_Processing | Yield_Forecasting_Part1 — *not linked yet, see below* |
 | `vulnerability_csv` | Vulnerability_Indicators_Processing | Yield_Forecasting_Part1, Part2 — *not linked yet, see below* |
 

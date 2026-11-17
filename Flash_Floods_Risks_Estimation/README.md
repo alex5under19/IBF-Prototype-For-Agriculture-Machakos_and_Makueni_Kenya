@@ -84,6 +84,11 @@ In `outputs/Flash_Floods_Risks_Estimation/<county>_flood_conditions/`:
 - monthly and weekly "days at level" maps, daily counts of cells per level, single-day maps
 - terrain class maps and the effect of terrain on the levels
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). `01_seasonal_summary.tif` (3 bands: days at Low, High, Moderate, in panel order) and every `monthly_level_days_*` / `weekly_level_days_*` map (3 bands: days at Low, Moderate, High), on land cells. The WRF grid has uneven latitude spacing, so these are resampled to a regular grid by nearest neighbour (`RESAMPLED` tag).
+
 ## Inputs and settings
 
 | Item | Where |

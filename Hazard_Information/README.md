@@ -62,6 +62,13 @@ In `outputs/Hazard_Information/`:
 | `SPI/` | `<county>_SPI3_<season>_<year>_continuous.tif` (used by `02`) and `.png`; `<county>_SPI3_<season>_<year>_classification.tif` and `.png`; `<county>_SPI3_<season>_<year>.tif` |
 | `Seasonal_Rainfall/` | created but not used at present |
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). Annual rainfall climatology, MAM and OND decadal trend (4 bands: MAM and OND trend in mm/decade, MAM and OND Mann–Kendall p-value), seasonal forecast rainfall, SPI-3 continuous, and SPI-3 classes (codes 1 Extreme Drought … 8 Extremely Wet, study area only).
+
+**Use the `geotiff/` files for the dashboard.** Two older outputs of this notebook are kept as they were but should not be used as layers: `*_Annual_Rainfall_Climatology_*.tif` and `*_Annual_Mean_Precip_1_*.tif` are georeferenced on cell centres (shifted by half a cell) with no NoData; `*_SPI3_*_classification.tif` holds −3 (Extreme Drought) outside the study area. The `.tif` files saved next to the PNGs with `format='tiff'` are pictures, not GeoTIFFs.
+
 ## Inputs and settings
 
 | Item | Where |

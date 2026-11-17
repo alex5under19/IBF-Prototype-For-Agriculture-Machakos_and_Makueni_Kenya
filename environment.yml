@@ -3,8 +3,9 @@
 #   conda activate ibf
 #   python -m ipykernel install --user --name ibf --display-name "Python (ibf)"
 #
-# scikit-learn: 03_Yield_Forecast loads a pickled model (rf_tuned.pkl). Pin scikit-learn to the
-# version that trained it, e.g.  - scikit-learn=1.x.y
+# 03_Yield_Forecast loads a pickled ML model chosen in config.yaml (yield_forecast.model:
+# rf_tuned | xgb_tuned | gb_tuned). Pin scikit-learn (and xgboost for xgb_tuned) to the versions that
+# trained the model, e.g.  - scikit-learn=1.x.y   - xgboost=2.x.y
 name: ibf
 channels:
   - conda-forge
@@ -28,6 +29,7 @@ dependencies:
   - cartopy
   # statistics / ML
   - scikit-learn
+  - xgboost        # xgb_tuned.pkl in 03_Yield_Forecast
   - statsmodels
   - joblib
   - pymannkendall

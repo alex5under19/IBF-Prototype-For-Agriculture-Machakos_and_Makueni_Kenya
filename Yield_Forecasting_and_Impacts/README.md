@@ -84,10 +84,12 @@ regional summary, sub-county profiles, cropland % maps, and
 
 **Two options** (`yield_forecast.prediction_source` in `config.yaml`):
 
-- **ML** (default): the tuned machine-learning model (`rf_tuned.pkl`, random forest; trained outside this
-  repository) predicts a seasonal yield from each forecast day's weather at the sub-county centroid. The
+- **ML** (default): the tuned machine-learning model chosen with `yield_forecast.model`: `rf_tuned`
+  (random forest), `xgb_tuned` (XGBoost) or `gb_tuned` (gradient boosting), read from
+  `data/models/<model>.pkl` (trained outside this repository), predicts a seasonal yield from each forecast day's weather at the sub-county centroid. The
   mean over the season's days is the forecast. The SD, minimum and maximum show how stable the estimate
-  is. The features are taken from the model itself, so column order cannot be mixed up.
+  is. The features are taken from the model itself, so column order cannot be mixed up. Titles and file
+  names carry the model's label (e.g. `XGB_tuned`).
 - **STATISTICAL:** takes the forecast-scenario yield from Part 2 of the statistical model, with the dry
   and wet scenarios as the low–high range.
 
@@ -169,13 +171,18 @@ visual, and `pipeline_outputs/<county>_yield_change_cropland.pkl` for 05.
 
 ---
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). 02: the cropland % maps per SPI class (each class, all 8 classes = 8 bands, manuscript panels a–e = 5 bands), % of sub-county cropland. 03: forecast yield (t/ha) per sub-county. 04: % yield change per sub-county; the two panels of `yield_change_panels` as `_a_pct_change` and `_b_category` (different value types); the cropland category map (codes 1 High Loss … 7 High Gain), cropland maps at 0.001°. 05 has charts only.
+
 ## Settings
 
 | Item | Where |
 |---|---|
 | County | `study_area.county` in `config.yaml` (applied by 01) |
 | SPI raster, cropland, population, WRF ML table, statistical prediction | `files.spi_continuous`, `cropland_shp`, `rural_population`, `population_clipped`, `wrf_ml_csv`, `statistical_prediction` — read from the producing modules |
-| ML model, observed yields | `files.yield_model`, `files.yields` |
+| ML model, observed yields | `yield_forecast.model` (`rf_tuned` / `xgb_tuned` / `gb_tuned`) in `files.yield_model_dir`; `files.yields` |
 | ML or statistical | `yield_forecast.prediction_source` |
 | Class thresholds, action levels, severity scores, yield-change bands | in the notebooks |
 

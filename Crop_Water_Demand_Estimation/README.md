@@ -38,7 +38,38 @@ the class is set by the share of the crop's demand that is not met.
 **Processing:** the WRF forecast is cut to the study area, interpolated from ~0.25° to 0.01° (linear),
 and clipped to the sub-county boundaries. Interpolation smooths the maps but adds no information.
 
-## How to read the outputs
+## IBF levels: return periods or fixed thresholds
+
+Set with `crop_water_demand.level_source` in `config.yaml`.
+
+**`return_periods` (default).** The levels come from
+`Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods.ipynb`, which runs the same FAO-56 model
+on the 1981–2025 hindcast. For every scenario, window (each week, each stage, the season) and grid cell
+it fits the window-mean WA of all seasons (generalized logistic, L-moments; a trend where significant)
+and gives the WA reached or undercut once in 2, 5 and 20 seasons. A window of the forecast is compared
+only with the same window in past seasons, so a negative WA in mid-season (normal at flowering) is not
+an alarm by itself.
+
+| Colour | Window-mean WA of the forecast |
+|---|---|
+| 🟩 Green — Normal | above the 1-in-2 dry level |
+| 🟨 Yellow — Be Aware | at or below the 1-in-2 dry level (the median: half of past seasons) |
+| 🟧 Orange — High | at or below the 1-in-5 dry level |
+| 🟥 Red — Extreme | at or below the 1-in-20 dry level |
+
+- Each forecast grid cell is compared with its own levels (nearest threshold cell on the 0.01° grid).
+- The CSVs get `wet_flag`: 1 when WA is at or above the 1-in-5 **wet** level, 2 at 1-in-20 (possible
+  waterlogging); 0 otherwise.
+- Windows without levels keep the fixed thresholds below, and the notebook prints a note: stages with
+  fewer than 7 days inside the season (e.g. the late stage for a 15 Oct planting), or a week that ends
+  on 31 Dec (the hindcast ends on 30 Dec).
+- The notebook **stops** if the levels file is missing or was fitted for another `season.year` or other
+  planting dates. Re-run `Crop_Water_Demand_Return_Periods` (or set `level_source: fixed`).
+- Output folders end in `_FAO56_RP`, so fixed and return-period results can sit side by side.
+
+**`fixed`.** The relative-deficit thresholds below, as before.
+
+## How to read the outputs (fixed thresholds)
 
 | Colour | Meaning | Relative deficit D (share of demand not met) |
 |---|---|---|
@@ -64,7 +95,8 @@ response factor Ky ≈ 1.15). They are literature-based starting points, not cal
 
 ## Outputs
 
-In `outputs/Crop_Water_Demand_Estimation/<county>_IBF_Beans_water_demand_scenario_<1|2>_FAO56/`:
+In `outputs/Crop_Water_Demand_Estimation/<county>_IBF_Beans_water_demand_scenario_<1|2>_FAO56/` (`..._FAO56_RP/`
+with return-period levels):
 
 | Folder | Contents |
 |---|---|
@@ -74,6 +106,11 @@ In `outputs/Crop_Water_Demand_Estimation/<county>_IBF_Beans_water_demand_scenari
 
 Scenario 1 also produces WA time series.
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). Seasonal, stage (each stage and the 4-panel `*_all_stages`, 4 bands) and weekly maps: `seasonal_wa` and `wa_*` files hold water availability (mm/day), `seasonal_ibf` and `ibf_*` files the class codes 1 Red … 4 Green with the colour table. `wet_flag` stays in the CSVs.
+
 ## Inputs and settings
 
 | Item | Where |
@@ -82,10 +119,12 @@ Scenario 1 also produces WA time series.
 | Sub-county shapefile | `files.subcounty_shp` |
 | County, season year, season start/end | `study_area.county`, `season` |
 | Planting dates, scenarios to run | `crop_calendar.planting_s1`, `planting_s2`, `run_scenario` |
+| IBF levels: return periods or fixed | `crop_water_demand.level_source` |
+| Return-period WA levels per scenario, window and grid cell | `files.cwd_levels_grid`, written by `Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods` |
 | Stage lengths, Kc, deficit cut-offs, PE fraction | in the notebook (method parameters) |
 
-Run: `./run_pipeline.sh water`, or open the notebook and run all cells. Needs only the WRF file and the
-shapefile.
+Run: `./run_pipeline.sh water_thresholds water`, or open `Crop_Water_Demand_Return_Periods` then this
+notebook. With `level_source: fixed` only the WRF file and the shapefile are needed (`./run_pipeline.sh water`).
 
 ## Limitations
 
@@ -98,7 +137,14 @@ shapefile.
 - Hargreaves ET₀ uses temperature only. It can overestimate in humid conditions and underestimate under
   strong wind.
 - Effective rainfall of 80 % is a simplification. Heavy storms lose more to runoff.
-- Validate the deficit cut-offs against observed sub-county bean yields before using them as triggers.
+- **Return-period levels are fitted on the ECMWF SEAS5 hindcast and applied to the WRF forecast**
+  (interim, until a WRF hindcast is available). WRF keeps more rainfall extremes than a smoothed 1°
+  ensemble mean, so WRF windows may reach the dry and wet levels more often than once in T seasons.
+- The **season window** of the levels is one day shorter than the forecast's (hindcast ends 30 Dec).
+- **The FAO-56 model is copied** in `Crop_Water_Demand_Return_Periods`. If stage lengths, Kc or the water
+  balance change here, change them there too and re-run it.
+- Validate the deficit cut-offs and the return-period levels against observed sub-county bean yields
+  before using them as triggers.
 
 ## References
 

@@ -15,6 +15,7 @@ outputs/
 *.prj
 *.cpg
 *.zip
+*.png
 
 # Credentials
 .cdsapirc

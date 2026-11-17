@@ -101,6 +101,11 @@ dark green (High Gain).
 | `<county>_Fig8…fig19_*.png` | diagnostics, predictions, scenarios, management, intervals |
 | `<county>_maps_output_pct_yield_change/`, `<county>_maps_output_yield_change_categories/` | % change and category maps per scenario |
 
+## GeoTIFFs for the dashboard
+
+Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same name, one band per panel
+(conventions and class codes: root `README.md`, "Dashboard layers"). Part 2: the 3-panel prediction maps (predicted yield, difference and % change vs historical; bands = Forecast, Dry, Wet scenario) and the yield-change category maps (codes 1 High Loss … 7 High Gain; the combined figure has one band per scenario). Part 1 has charts only.
+
 ## Inputs and settings
 
 | Item | Where |
