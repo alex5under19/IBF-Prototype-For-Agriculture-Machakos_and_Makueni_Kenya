@@ -24,7 +24,7 @@ once; the yield and impact pipeline then overlays them with the forecast.
 | `Machakos_Makueni_CropLand.shp` | cropland polygons. Read by `02` (cropland exposed to SPI classes) and `04` (cropland affected by yield change) |
 | `Beans_Maize_Makueni_Machakos_Farmland_2015.png` / `.tif` | map |
 
-### `Rural_Population_Density_Exposure_Information.ipynb` — who lives there
+### `Rural_Population_Density_Exposure_Information.ipynb`: who lives there
 
 **Method**
 1. Clip the gridded population density (people/km², ~1 km pixels) to the sub-county boundaries.
