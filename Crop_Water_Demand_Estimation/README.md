@@ -73,10 +73,10 @@ an alarm by itself.
 
 | Colour | Meaning | Relative deficit D (share of demand not met) |
 |---|---|---|
-| 🟩 Green — Well watered | crop needs essentially met | D ≤ yellow cut-off |
-| 🟨 Yellow — Mild stress | small shortfall | yellow < D ≤ orange |
-| 🟧 Orange — Moderate deficit | yield likely reduced | orange < D ≤ red |
-| 🟥 Red — Severe deficit | large yield loss likely | D > red cut-off |
+| 🟩 Green: Well watered | crop needs essentially met | D ≤ yellow cut-off |
+| 🟨 Yellow: Mild stress | small shortfall | yellow < D ≤ orange |
+| 🟧 Orange: Moderate deficit | yield likely reduced | orange < D ≤ red |
+| 🟥 Red: Severe deficit | large yield loss likely | D > red cut-off |
 
 Cut-offs by stage. They are tighter at flowering/pod-fill, the most sensitive stage, and looser at
 ripening:
