@@ -2,7 +2,7 @@
 
 **Notebook:** `Flash_Flood_conditions_Estimtations.ipynb`
 
-**Place in the IBF chain:** impact estimation. It translates the forecast weather (hazard) into a
+**Place in the IBF chain:** impact estimation. It translates the forecast weather (hazard/rainfall events) into a
 likely impact on crops or land, expressed as IBF levels.
 
 ## What it answers
