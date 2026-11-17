@@ -6,7 +6,7 @@ once; the yield and impact pipeline then overlays them with the forecast.
 
 ## Notebooks
 
-### `Processing_Beans_Maize_Crop_Land_Information.ipynb` — where the crops are
+### `Processing_Beans_Maize_Crop_Land_Information.ipynb`: where the crops are
 
 **Method**
 1. Start from the 2015 cropland classification raster (~30 m pixels, 0.00027°).
