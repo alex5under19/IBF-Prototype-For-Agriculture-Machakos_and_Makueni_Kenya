@@ -1,4 +1,4 @@
-# Exposure information — cropland and rural population
+# Exposure information: cropland and rural population
 
 In impact-based forecasting, **exposure** is what lies in the path of the hazard. Here that is the maize
 and beans cropland, and the rural people who depend on it. These two notebooks prepare both layers
