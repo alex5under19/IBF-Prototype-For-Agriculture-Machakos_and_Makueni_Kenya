@@ -64,10 +64,8 @@ Run: `./run_pipeline.sh exposure`, or open each notebook. Run before `Yield_Fore
 
 - The cropland map is from 2015. Cropland has since expanded and shifted, and the class does not
   separate maize from beans.
-- Area from a geographic raster is approximate (pixel size varies with latitude). The notebook uses the
-  mean latitude.
-- The rasters hold density (people/km²), not counts. `05` converts each pixel to people (density × the
+- The rasters hold density (people/km²), not counts. The impact function script  `05` converts each pixel to people (density × the
   pixel's area in km², ~0.86 km² here) before summing. Pixels are ~1 km, so on small cropland patches
   the sum depends on which pixel centres fall inside the cropland.
-- The 300 / 1,100 people/km² thresholds are a common rural/urban split. Check them against the census
-  definition used locally.
+- The 300 / 1,100 people/km² thresholds are a common rural/urban split. However, this should always be cjecked depending on the region one is applying this tool e.g
+  Check them against the census definition used locally.
