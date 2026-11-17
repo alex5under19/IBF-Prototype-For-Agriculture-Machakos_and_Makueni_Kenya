@@ -196,7 +196,7 @@ seasons?*
 
 **Method**
 1. Runs the **same** FAO-56 model as `Crop_Water_Demand_WRF_FAO56` (Hargreaves–Samani ET₀, dry-bean stages
-   and Kc, WA = 0.8·P − ETc; copied unchanged) on every hindcast season, `hindcast.year_start`–`year_end`,
+   and Kc, WA = 0.8·P − ETc) on every hindcast season, `hindcast.year_start`–`year_end`,
    for both planting dates.
 2. Mean WA over each **window**: every 7-day week from planting, each crop stage (stages with fewer than 7
    days in the season get no levels), and the season. For the study area, each county, each sub-county and
