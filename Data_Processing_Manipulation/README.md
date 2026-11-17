@@ -158,8 +158,7 @@ with columns `Sub_County, time, tp, t2m, u10, d2m, e, mn2t24, mx2t24, wind_speed
 Extreme Risk?*
 
 **Method**
-1. Runs the **same** fall armyworm, aphid and aflatoxin models as `Pest_Disease_Risk_Estimation` (copied
-   unchanged; if a model changes there, change it here too) on every hindcast season,
+1. Runs the **same** fall armyworm, aphid and aflatoxin models as `Pest_Disease_Risk_Estimation`) on every hindcast season,
    `hindcast.year_start`–`year_end` (1981–2025, N = 45), for both planting dates in `crop_calendar`.
 2. Weekly risk from the planting date, as in the forecast notebook (complete weeks only), for the study
    area, each county, each sub-county and each 0.01° grid cell.
