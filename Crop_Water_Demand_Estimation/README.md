@@ -52,10 +52,10 @@ an alarm by itself.
 
 | Colour | Window-mean WA of the forecast |
 |---|---|
-| 🟩 Green — Normal | above the 1-in-2 dry level |
-| 🟨 Yellow — Be Aware | at or below the 1-in-2 dry level (the median: half of past seasons) |
-| 🟧 Orange — High | at or below the 1-in-5 dry level |
-| 🟥 Red — Extreme | at or below the 1-in-20 dry level |
+| 🟩 Green: Normal | above the 1-in-2 dry level |
+| 🟨 Yellow: Be Aware | at or below the 1-in-2 dry level (the median: half of past seasons) |
+| 🟧 Orange: High | at or below the 1-in-5 dry level |
+| 🟥 Red: Extreme | at or below the 1-in-20 dry level |
 
 - Each forecast grid cell is compared with its own levels (nearest threshold cell on the 0.01° grid).
 - The CSVs get `wet_flag`: 1 when WA is at or above the 1-in-5 **wet** level, 2 at 1-in-20 (possible
