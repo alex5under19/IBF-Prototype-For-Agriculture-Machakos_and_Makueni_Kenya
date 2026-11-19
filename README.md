@@ -135,10 +135,27 @@ conda activate ibf
 python -m ipykernel install --user --name ibf --display-name "Python (ibf)"
 ```
 
-The notebooks were last run with Python 3.10 (cluster) and 3.13 (laptop).
-`03_Yield_Forecast.ipynb` loads the pickled ML model chosen with `yield_forecast.model` (`rf_tuned`,
-`xgb_tuned` or `gb_tuned`): use the scikit-learn (and, for `xgb_tuned`, xgboost) version that trained
-it, or the model may fail to load or predict differently.
+**On the cluster, create the environment with micromamba.** Conda is installed in a shared location
+(`/model/conda-base/miniconda3`) that users can't write to, and the classic conda solver runs out of
+memory on this environment (`Solving environment: Killed`). Instead:
+
+```bash
+conda config --add pkgs_dirs ~/.conda/pkgs          # once per user
+conda config --add envs_dirs ~/.conda/envs
+cd ~ && curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba && cd -
+~/bin/micromamba create -f environment.yml -p ~/.conda/envs/ibf -y
+conda activate ibf
+python -m ipykernel install --user --name ibf --display-name "Python (ibf)"
+```
+
+**Make the kernel ignore `~/.local` packages.** Packages installed with `pip install --user` (geopandas,
+pyogrio, rasterio, fiona, rioxarray, cartopy) are shared by every Python 3.10 environment and clash with
+the `ibf` environment's own copies. Add `-s` to the kernel's start command so the `ibf` kernel skips them
+(other environments such as `pycpt_env2` keep using them):
+
+```bash
+sed -i 's|"-m",|"-s",\n  "-m",|' ~/.local/share/jupyter/kernels/ibf/kernel.json
+```
 
 ### 5. ECMWF download only — CDS API key
 
@@ -157,14 +174,16 @@ Never commit this file.
 
 **Interactively:** open JupyterLab on the cluster, select the `ibf` kernel, run the notebooks in the order above.
 
-**Headless (batch job):**
+**Headless (batch job):** start from a clean shell (`conda deactivate` until no environment is active,
+then `conda activate ibf`; don't stack `ibf` on top of `pycpt_env2`).
 
 ```bash
-./run_pipeline.sh                 # everything except the WRF ensembling and ECMWF download, in order
+./run_pipeline.sh                 # everything except the ECMWF download, in order
 ./run_pipeline.sh yield           # only 01–05
 ./run_pipeline.sh pest_thresholds pests   # pest IBF thresholds from the hindcast, then the pest forecast
 ./run_pipeline.sh water_thresholds water  # crop water demand IBF levels from the hindcast, then the water forecast
 ./run_pipeline.sh --list          # show the stages
+nohup ./run_pipeline.sh > pipeline.log 2>&1 &   # keep running after logout; follow with: tail -f pipeline.log
 ```
 
 Executed copies (with all cell outputs) are written to `outputs/executed_notebooks/`; the notebooks in
@@ -241,30 +260,3 @@ consumer reads the file straight from the producer's output folder:
 | `vulnerability_csv` | Vulnerability_Indicators_Processing | Yield_Forecasting_Part1, Part2 — *not linked yet, see below* |
 
 So run producers before consumers (see Run order).
-
-### Handoffs to finish
-
-Two links still read the existing file in `data/`, because the producer's current output does not fit
-the consumer. Linking them now would stop Part 1 or change its results. The producer path is ready
-in `config.yaml` as a commented line.
-
-1. **`vulnerability_csv`.** Part 1 and Part 2 expect Machakos/Makueni sub-counties and rename the column
-   `'% of HH headed by Female in Crop Farming '` (with a trailing space). The vulnerability notebook
-   writes the label without that space, so the rename misses and Part 1 stops on `Pct_Female_HH`.
-   To link: set `census_counties: [16, 17]`, enable the Machakos/Makueni block in `COUNTY_RULES`, and
-   align the column name.
-2. **`hindcast_climate_csv`.** Part 1 needs daily OND weather for 1992–2024. The hindcast notebook is set
-   to 2021–2022, and Part 1 divides `tp`, `ssrd` and `vsw` by 100, which needs checking against the
-   units the hindcast notebook writes (mm, MJ/m², %). To link: set `hindcast.year_start/year_end`,
-   confirm the units, then switch the path.
-
-## Known issues (left as they are — fixing them would change results)
-
-- **Mavoko appears twice in the sub-county shapefile** (15 polygons, 14 names). In the WRF→CSV
-  conversion the centroid merge doubles Mavoko's rows (1,288 → 1,380 rows), and in `03_Yield_Forecast`
-  Mavoko's seasonal value is averaged over 184 rows from two centroids.
-- **PROJ warnings** (`proj.db contains DATABASE.LAYOUT.VERSION.MINOR = 2`) in `pycpt_env2` come from two
-  PROJ installations in one environment. They do not stop the run; a clean `ibf` environment from
-  `environment.yml` avoids them.
-
-See [CHANGELOG.md](CHANGELOG.md) for what was changed for the cluster version.
