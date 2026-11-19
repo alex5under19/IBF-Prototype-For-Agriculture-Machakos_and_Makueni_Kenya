@@ -16,6 +16,8 @@ outputs/
 *.cpg
 *.zip
 *.png
+*.csv
+*.xlsx
 
 # Credentials
 .cdsapirc
