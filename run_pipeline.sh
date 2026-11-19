@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the IBF notebooks headless, in dependency order.
 #
-#   ./run_pipeline.sh                run every stage except the WRF ensembling and ECMWF download
+#   ./run_pipeline.sh                run every stage except the ECMWF download
 #   ./run_pipeline.sh ensemble       build the WRF forecast file from raw WRF runs (once per season, first)
 #   ./run_pipeline.sh yield hazard   run only the named stages, in the order given
 #   ./run_pipeline.sh pest_thresholds pests   pest IBF thresholds from the hindcast (~10-20 min), then the pest forecast
@@ -52,8 +52,8 @@ declare -A STAGES=(
            Yield_Forecasting_and_Impacts/04_Yield_Impact_Assessment.ipynb
            Yield_Forecasting_and_Impacts/05_Population_Affected.ipynb"
 )
-DEFAULT_ORDER=(processing pest_thresholds water_thresholds hazard exposure vulnerability water pests floods statistical yield)
-ALL_ORDER=(ensemble download "${DEFAULT_ORDER[@]}")
+DEFAULT_ORDER=(ensemble processing pest_thresholds water_thresholds hazard exposure vulnerability water pests floods statistical yield)
+ALL_ORDER=(download "${DEFAULT_ORDER[@]}")
 
 if [[ "${1:-}" == "--list" ]]; then
   for s in "${ALL_ORDER[@]}"; do
