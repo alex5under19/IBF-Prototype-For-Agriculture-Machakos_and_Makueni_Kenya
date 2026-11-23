@@ -31,7 +31,7 @@ seasonal forecast.
 Days are counted from the planting date (days after planting, DAP). WA and ETc are averaged over each
 crop stage, each 7-day week from planting, and the whole season, then classified.
 
-**Why relative deficit and not mm/day:** bean water demand roughly triples between the initial and
+**This project uses relative deficit and not mm/day:** This is because bean water demand roughly triples between the initial and
 mid-season stages. A fixed mm/day threshold would under-warn early and over-warn at flowering, so
 the class is set by the share of the crop's demand that is not met.
 
