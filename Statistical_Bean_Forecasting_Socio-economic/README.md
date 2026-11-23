@@ -8,10 +8,10 @@
 its usual yield? How would that change in a drier or wetter season, or with better or poorer farm
 management?*
 
-This is a transparent regression model: every coefficient can be read and checked. It is the
+This is a transparent regression model: you can read and check every coefficient. It is the
 **statistical** alternative to the machine-learning forecast in `Yield_Forecasting_and_Impacts/03`.
 
-## Part 1 — Data preparation and exploratory analysis
+## Part 1: Data preparation and exploratory analysis
 
 **Builds one table: sub-county × year**
 
