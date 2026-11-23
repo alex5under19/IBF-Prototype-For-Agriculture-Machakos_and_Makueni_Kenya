@@ -81,11 +81,11 @@ so run them in order. Their county comes from `config.yaml` through `01_Study_Ar
 ### 1. Get the code
 
 ```bash
-git clone <this-repo-url> /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture
-cd /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture
+git clone <this-repo-url> IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture
+cd IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture
 ```
 
-### 2. Settings — `config.yaml`
+### 2. Settings: `config.yaml`
 
 **`config.yaml` at the repo root is the only file to edit for a run.** It holds:
 
