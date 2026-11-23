@@ -144,5 +144,3 @@ With `level_source: fixed` only the WRF file and the shapefile are needed (`./ru
 - Risk inherits the skill of the WRF seasonal forecast. Treat later weeks with more caution.
 - Crop calendars should match the varieties grown. Change `MAIZE_STAGE_LENGTHS` / `BEAN_STAGE_LENGTHS`
   in the notebook.
-- Check the pesticide products, doses and varieties in the aphid action matrix against current PCPB
-  registrations and KALRO / county extension guidance before issuing them.
