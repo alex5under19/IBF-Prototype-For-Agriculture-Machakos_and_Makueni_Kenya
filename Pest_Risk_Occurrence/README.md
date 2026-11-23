@@ -41,10 +41,10 @@ computed from 2 m temperature and dewpoint.
 | | Fall armyworm (maize) | Aphids (beans) | Aflatoxin (maize) |
 |---|---|---|---|
 | **Most vulnerable stage** | Development / whorl (1.0); silking 0.9 | Seedling to early development (1.0), virus-transmission window | Silking (1.0) to dough (0.95); none before silking |
-| **Temperature** (weight) | 0.40 — develops above 12.6 °C, optimum 26–30 °C, declines above 30 °C | 0.35 — optimum 20–25 °C, heat stress above 30 °C | T max 0.25 — optimum 30–36 °C |
-| **Humidity** | 0.25 — optimum 70–85 % RH | 0.25 — low RH (< 50 %) favours outbreaks, > 80 % unfavourable | VPD 0.25 — high VPD (drought stress) favours toxin, optimum 2.5–4 kPa |
-| **Rainfall** | 0.15 — light rain helps, > 20 mm/day kills larvae | 0.15 — > 10 mm/day dislodges colonies | 0.15 — low rain = higher risk |
-| **Soil moisture** | 0.15 — pupation optimum 15–25 % | 0.20 — dry soil stresses plants, favours aphids | 0.25 — < 15 % = high risk |
+| **Temperature** (weight) | 0.40: develops above 12.6 °C, optimum 26–30 °C, declines above 30 °C | 0.35: optimum 20–25 °C, heat stress above 30 °C | T max 0.25: optimum 30–36 °C |
+| **Humidity** | 0.25: optimum 70–85 % RH | 0.25: low RH (< 50 %) favours outbreaks, > 80 % unfavourable | VPD 0.25 — high VPD (drought stress) favours toxin, optimum 2.5–4 kPa |
+| **Rainfall** | 0.15: light rain helps, > 20 mm/day kills larvae | 0.15 — > 10 mm/day dislodges colonies | 0.15: low rain = higher risk |
+| **Soil moisture** | 0.15: pupation optimum 15–25 % | 0.20: dry soil stresses plants, favours aphids | 0.25 — < 15 % = high risk |
 | **Other** | Wind 0.05 (2–5 m/s favours flight) | Wind 0.05 (2–5 m/s dispersal) | Solar 0.05, wind 0.05 |
 | **Main sources** | du Plessis et al. 2020; De Groote et al. 2020 | Satar et al. 2021; Kolda et al. 2022 | Hell et al. 2008; Mahuku et al. 2019 |
 
