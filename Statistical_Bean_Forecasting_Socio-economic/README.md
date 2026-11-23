@@ -4,7 +4,7 @@
 
 ## What it answers
 
-*How much beans per hectare can each sub-county expect this short-rains (OND) season, compared with
+*How much beans per hectare can each sub-county expect during long (MAM) and short-rains (OND) season, compared with
 its usual yield? How would that change in a drier or wetter season, or with better or poorer farm
 management?*
 
@@ -119,18 +119,3 @@ Each map PNG has a GeoTIFF of its values in a `geotiff/` folder next to it, same
 
 Run: `./run_pipeline.sh statistical` (Part 1 then Part 2). Part 2 needs the WRF conversion in
 `Data_Processing_Manipulation` first.
-
-## Limitations and things to check
-
-- **Scenario percentiles:** the code uses the 20th / 80th / 15th percentiles, but the printed messages
-  and header text describe the dry and wet scenarios as the 33rd / 67th. Check which is intended.
-- **Units:** Part 1 and Part 2 divide `tp`, `ssrd` and `vsw` by 100. Check this against the units in the
-  climate tables (see `Data_Processing_Manipulation/README.md`, "Things to check"). The same division is
-  applied in training and forecasting, so it must match both sources.
-- **Training weather is ECMWF hindcast; forecast weather is WRF.** Differences in bias between the two
-  models pass straight into the forecast.
-- Yields are sub-county statistics. Year-to-year errors in them limit what the model can explain.
-- Census socio-economic values are constant over time, so they explain differences between
-  sub-counties, not between years.
-- The hindcast climate and vulnerability inputs are not yet linked to their producer notebooks (see the
-  main README, "Handoffs to finish").
