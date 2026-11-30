@@ -19,8 +19,10 @@ outputs/
 *.csv
 *.xlsx
 
-# Credentials
+# Credentials and machine-specific paths
 .cdsapirc
+.env
+env.sh
 
 # Jupyter / Python
 .ipynb_checkpoints/

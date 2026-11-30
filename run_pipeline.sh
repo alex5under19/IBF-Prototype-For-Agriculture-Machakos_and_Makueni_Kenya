@@ -11,9 +11,12 @@
 # Executed copies (with outputs) go to $IBF_ROOT/outputs/executed_notebooks/<stage>/.
 # The notebooks in the repository are not modified.
 #
-# Run settings (season, county, files) come from config.yaml. Environment variables:
+# Run settings (season, county, files) come from config.yaml. Your own folders come from env.sh
+# (copy env.example.sh to env.sh and edit it; loaded automatically). Environment variables:
 #   IBF_CONFIG     config file to use                         (default: <repo>/config.yaml)
-#   IBF_ROOT       overrides paths.root in the config
+#   IBF_ROOT       overrides paths.root in the config     (default: the config's folder)
+#   IBF_WRF_RAW    folder with the raw WRF runs           (needed by the ensemble stage)
+#   IBF_PROJ_DATA  PROJ database to prefer                (optional)
 #   IBF_KERNEL     Jupyter kernel name                        (default: ibf)
 #   IBF_TIMEOUT    seconds allowed per cell, -1 = no limit    (default: -1)
 #
@@ -22,9 +25,12 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Machine-specific folders (IBF_ROOT, IBF_WRF_RAW, ...): env.sh, copied from env.example.sh
+if [[ -f "$REPO_DIR/env.sh" ]]; then source "$REPO_DIR/env.sh"; echo "Loaded   : $REPO_DIR/env.sh"; fi
 export IBF_CONFIG="$(realpath "${IBF_CONFIG:-$REPO_DIR/config.yaml}")"
 [[ -f "$IBF_CONFIG" ]] || { echo "Config not found: $IBF_CONFIG"; exit 1; }
-IBF_ROOT="${IBF_ROOT:-$(python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['paths']['root'])" "$IBF_CONFIG")}"
+# paths.root: null = the folder holding the config; a relative path is taken relative to the config
+IBF_ROOT="${IBF_ROOT:-$(python -c "import yaml,sys,os; r=(yaml.safe_load(open(sys.argv[1])).get('paths') or {}).get('root') or '.'; print(os.path.abspath(os.path.join(os.path.dirname(sys.argv[1]), r)))" "$IBF_CONFIG")}"
 export IBF_ROOT
 KERNEL="${IBF_KERNEL:-ibf}"
 TIMEOUT="${IBF_TIMEOUT:--1}"

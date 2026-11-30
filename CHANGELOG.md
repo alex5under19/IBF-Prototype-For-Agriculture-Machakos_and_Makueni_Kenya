@@ -1,5 +1,20 @@
 # Changelog
 
+## No machine-specific paths in the repo — 2026-11-30
+
+- `config.yaml`: `paths.root` is `null` (= the repo folder); new `paths.wrf_raw` for the raw WRF runs, used as
+  `{wrf_raw}` in `files.wrf_members_root` and `files.wrf_extra_vars_dir`. Set per machine with `IBF_ROOT` and
+  `IBF_WRF_RAW` (README, section 2).
+- New `env.example.sh`: template for each person's own folders. Copy to `env.sh` (git-ignored) and edit;
+  `run_pipeline.sh` loads it automatically. README "Setup" step 2 explains it.
+- SETTINGS cell (all notebooks): a relative or null `paths.root` resolves against `config.yaml`'s folder;
+  `FILE()` fills `{wrf_raw}` and stops with a clear message when it is needed but not set.
+- PROJ cell: the hand-coded `PROJ_HAND` path is now the optional `IBF_PROJ_DATA` variable; without it the
+  environment's own PROJ database is used.
+- Removed commented-out old absolute paths and the one-off `fix_proj_fallback.py`.
+- Notebook outputs cleared (they held server paths and large plots); executed copies still go to
+  `outputs/executed_notebooks/` via `run_pipeline.sh`.
+
 ## GeoTIFF dashboard layers — 2026-11-12
 
 - Every map saved as PNG is also saved as a GeoTIFF of the values it shows, in a `geotiff/` folder next to the

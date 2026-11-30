@@ -7,6 +7,9 @@ flash-flood conditions, and the people and cropland affected.
 
 ---
 
+> **New here?** Clone the repo, then set your own folders in `env.sh` — see
+> [Setup → step 2](#2-tell-the-pipeline-where-your-folders-are-envsh--every-new-machine-or-person).
+
 ## Impact chain
 
 ```
@@ -47,6 +50,9 @@ flash-flood conditions, and the people and cropland affected.
 | | `Yield_Forecasting_Part2_Model_and_Prediction.ipynb` | PCA regression model, OND yield forecast, scenarios, yield-change maps |
 | `Yield_Forecasting_and_Impacts/` | `01_Study_Area_Setup.ipynb` → `05_Population_Affected.ipynb` | Main IBF pipeline: study area, SPI exposure, yield forecast, impact, population affected |
 
+Root files: `config.yaml` (run settings, shared), `env.example.sh` (template for your own folders → copy to
+`env.sh`), `run_pipeline.sh` (runs the notebooks in order), `environment.yml` (Python environment).
+
 Each folder has its own `README.md` with inputs, outputs and settings.
 
 ## Run order
@@ -85,13 +91,38 @@ git clone <this-repo-url> IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Ag
 cd IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture
 ```
 
-### 2. Settings: `config.yaml`
+### 2. Tell the pipeline where your folders are: `env.sh`  (every new machine or person)
+
+The code in this repo contains **no folder names from any one computer**. Data, outputs and the raw WRF
+runs live in different places for each person, so each person sets their own folders once, in a file
+called `env.sh` that stays on their machine (it is in `.gitignore`, so it never goes to GitHub).
+
+```bash
+cp env.example.sh env.sh      # 1. make your own copy of the template
+nano env.sh                   # 2. replace /path/to/... with your folders, save (Ctrl+O, Enter, Ctrl+X)
+source env.sh                 # 3. load it into this terminal
+echo $IBF_ROOT                # 4. check: prints your project folder
+```
+
+| Variable | What it points to | Needed for |
+|---|---|---|
+| `IBF_ROOT` | the folder holding `data/` and `outputs/` (leave unset if they are inside the repo) | every notebook |
+| `IBF_WRF_RAW` | the folder holding the raw WRF runs (`GHACOF/<COF>/...`) | the WRF ensembling stage only |
+| `IBF_PROJ_DATA` | a PROJ database to prefer (optional) | only if map projections fail |
+
+- `./run_pipeline.sh` loads `env.sh` by itself.
+- For Jupyter, load it **before** starting Jupyter: `source env.sh && jupyter lab`. If Jupyter is already
+  running, restart it after changing `env.sh`.
+- To load it in every terminal automatically, add `source /full/path/to/env.sh` to the end of `~/.bashrc`.
+- If `IBF_WRF_RAW` is missing, the ensembling notebook stops with a message saying so.
+
+### 3. Settings: `config.yaml`
 
 **`config.yaml` at the repo root is the only file to edit for a run.** It holds:
 
 | Section | What |
 |---|---|
-| `paths` | project root (`/home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture`), `data/` and `outputs/` folders |
+| `paths` | project root (default: the repo folder), `data/` and `outputs/` folders, raw WRF folder (`wrf_raw`) |
 | `season` | season name (OND/MAM/JJAS), forecast year, start and end of the forecast slice |
 | `crop_calendar` | planting dates of scenarios 1 and 2, which scenarios to run |
 | `climatology` | SPI / anomaly baseline period |
@@ -119,13 +150,15 @@ export IBF_CONFIG=$PWD/configs/MAM2027.yaml
 
 `IBF_ROOT` in the environment overrides `paths.root`.
 
-### 3. Data
+Your own folders (`IBF_ROOT`, `IBF_WRF_RAW`) are not set here — see step 2, `env.sh`.
+
+### 4. Data
 
 Put the input files in `data/` as described in **[data/README.md](data/README.md)**. Data files are not
 stored in git (see `.gitignore`). For a new season, update the file names under `files:` in
 `config.yaml` (e.g. `wrf`).
 
-### 4. Python environment
+### 5. Python environment
 
 ```bash
 conda env create -f environment.yml
@@ -155,7 +188,7 @@ the `ibf` environment's own copies. Add `-s` to the kernel's start command so th
 sed -i 's|"-m",|"-s",\n  "-m",|' ~/.local/share/jupyter/kernels/ibf/kernel.json
 ```
 
-### 5. ECMWF download only — CDS API key
+### 6. ECMWF download only — CDS API key
 
 `ECMWF_Data_Download.ipynb` needs a Copernicus CDS account and `~/.cdsapirc`:
 
@@ -188,7 +221,7 @@ Executed copies (with all cell outputs) are written to `outputs/executed_noteboo
 the repo are not modified. Another season: `IBF_CONFIG=configs/MAM2027.yaml ./run_pipeline.sh`. For a scheduler, wrap the call, e.g. SLURM:
 
 ```bash
-sbatch --job-name=ibf --time=06:00:00 --mem=64G --wrap="cd /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture && ./run_pipeline.sh"
+sbatch --job-name=ibf --time=06:00:00 --mem=64G --wrap="cd /path/to/repo && ./run_pipeline.sh"
 ```
 
 ---

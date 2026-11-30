@@ -10,9 +10,12 @@
 # =============================================================================================
 
 paths:
-  root: /home/forecast/OGELO/IBF_Pipeline/Impact_Based_Forecasting_Prototype_For_Agriculture          # project root; the IBF_ROOT environment variable overrides this
+  root: null                     # project root; null = the folder holding this config.yaml (the repo).
+                                 # On the server, point it at the existing data with:  export IBF_ROOT=/path/to/project
   data: data                     # inputs, relative to root     (see data/README.md)
   outputs: outputs               # results, relative to root     (one sub-folder per module)
+  wrf_raw: null                  # folder holding the raw WRF runs (GHACOF/<cof>, GHACOF_74/...); only the ensembling notebook
+                                 # needs it. Set it per machine with:  export IBF_WRF_RAW=/path/to/wrf_runs
 
 # ---------------------------------------------------------------------------------------------
 # Season
@@ -90,13 +93,13 @@ exposure:
 
 # ---------------------------------------------------------------------------------------------
 # Files
-#   Placeholders: {data} {outputs} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end} {cof}
+#   Placeholders: {data} {outputs} {wrf_raw} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end} {cof}
 #   {tag} is the county tag of `study_area.county`, e.g. Machakos_Makueni, Makueni.
 # ---------------------------------------------------------------------------------------------
 files:
   # ---- raw WRF runs (large; stay where the model wrote them, outside the repo) ----
-  wrf_members_root:       "/home/forecast/OGELO/GHACOF/{cof}"                        # <member>/WRFRUN/wrfout_d01_*, wrfdaily_d01_*
-  wrf_extra_vars_dir:     "/home/forecast/OGELO/GHACOF_74/SOND_WRF_Data_2026"        # single-member wrfdaily/wrfout files used for mx2t24, mn2t24, ssr
+  wrf_members_root:       "{wrf_raw}/GHACOF/{cof}"                                   # <member>/WRFRUN/wrfout_d01_*, wrfdaily_d01_*
+  wrf_extra_vars_dir:     "{wrf_raw}/GHACOF_74/SOND_WRF_Data_2026"                   # single-member wrfdaily/wrfout files used for mx2t24, mn2t24, ssr
 
   # ---- written by Ensembling_WRF_Forecast_Data ----
   wrf_daily_members_dir:  "{data}/wrf/daily_members"                                 # <member>_daily.nc (stage 1)
