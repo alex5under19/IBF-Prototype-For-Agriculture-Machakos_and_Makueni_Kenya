@@ -1,14 +1,15 @@
 # Data and results live on the cluster, not in git
 data/*
 !data/README.md
+!data/models/
 outputs/
 
-# Large / binary data anywhere in the repo
+# Large/binary data anywhere in the repo
 *.nc
 *.tif
 *.tiff
 *.gpkg
-*.pkl
+#*.pkl
 *.shp
 *.shx
 *.dbf
