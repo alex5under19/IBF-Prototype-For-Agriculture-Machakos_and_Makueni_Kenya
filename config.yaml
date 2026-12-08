@@ -1,5 +1,5 @@
-# =============================================================================================
-# IBF pipeline — run settings
+# =========================================================================================================================================
+# IBF pipeline: run settings
 #
 # This is the only file to edit for a new run (new season, year, county or input file).
 # Every notebook reads it in its first cell. Method parameters (thresholds, crop coefficients,
@@ -7,7 +7,7 @@
 #
 # Location: the notebooks look for config.yaml in their own folder and the folders above it
 # (i.e. the repo root). To use another file:  export IBF_CONFIG=/path/to/config_MAM2027.yaml
-# =============================================================================================
+# ==========================================================================================================================================
 
 paths:
   root: null                     # project root; null = the folder holding this config.yaml (the repo).
@@ -17,9 +17,9 @@ paths:
   wrf_raw: null                  # folder holding the raw WRF runs (GHACOF/<cof>, GHACOF_74/...); only the ensembling notebook
                                  # needs it. Set it per machine with:  export IBF_WRF_RAW=/path/to/wrf_runs
 
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 # Season
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 season:
   name: OND                      # MAM | JJAS | OND  (SPI window and season months follow)
   year: 2026                     # forecast year
@@ -35,11 +35,11 @@ climatology:                     # SPI / anomaly baseline (hazard notebook)
   start: "1981"
   end: "2020"
 
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 # Study area
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 study_area:
-  county: both                   # Machakos | Makueni | both — used by every notebook
+  county: both                   # Machakos | Makueni | both: used by every notebook
   # Per-notebook county, when one run needs a different county from the rest.
   # Key = notebook file name without .ipynb. Remove a line to fall back to `county`.
   # (In the Yield_Forecasting_and_Impacts pipeline the county is set only by 01_Study_Area_Setup.)
@@ -52,9 +52,9 @@ study_area:
   # 43 Homa Bay, 44 Migori, 45 Kisii, 46 Nyamira
   census_counties: [41, 42, 43]
 
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 # Module settings
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 wrf_ensemble:                    # Ensembling_WRF_Forecast_Data (builds files.wrf from raw WRF runs)
   cof: COF74                     # GHACOF number of the WRF runs, e.g. COF70, COF74
   n_members: null                # null = all qualified members, or an integer
@@ -91,22 +91,22 @@ return_periods:                  # Pest_Risk_Return_Periods and Crop_Water_Deman
 exposure:
   pop_year: 2021                 # year in the rural population raster name
 
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 # Files
 #   Placeholders: {data} {outputs} {wrf_raw} {season} {year} {tag} {pop_year} {hindcast_start} {hindcast_end} {cof}
 #   {tag} is the county tag of `study_area.county`, e.g. Machakos_Makueni, Makueni.
-# ---------------------------------------------------------------------------------------------
+# -----------------------------------------------------------------------------------------------------------------------------------------
 files:
-  # ---- raw WRF runs (large; stay where the model wrote them, outside the repo) ----
+  # --------------------------raw WRF runs (large; stay where the model wrote them, outside the repo) ------------------------------------
   wrf_members_root:       "{wrf_raw}/GHACOF/{cof}"                                   # <member>/WRFRUN/wrfout_d01_*, wrfdaily_d01_*
   wrf_extra_vars_dir:     "{wrf_raw}/GHACOF_74/SOND_WRF_Data_2026"                   # single-member wrfdaily/wrfout files used for mx2t24, mn2t24, ssr
 
-  # ---- written by Ensembling_WRF_Forecast_Data ----
+  # -------------------------------------------- written by Ensembling_WRF_Forecast_Data --------------------------------------------------
   wrf_daily_members_dir:  "{data}/wrf/daily_members"                                 # <member>_daily.nc (stage 1)
   wrf_ensemble_mean:      "{data}/wrf/wrfout_daily_ensmean_SOND2026.nc"              # ensemble mean, WRF names (stage 2); change each season
   # files.wrf below is the final ERA5-named file it writes, read by all forecast notebooks
 
-  # ---- inputs (put these in data/) ----
+  # ----------------------------------------------- inputs (put these in data/) -----------------------------------------------------------
   subcounty_shp:      "{data}/shapefiles/Machakos_Makueni_Sub_Counties.shp"
   county_shp:         "{data}/shapefiles/Machakos_Makueni shapefile.shp"
   wrf:                "{data}/wrf/WRF_daily_ERA5names_SOND2026.nc"       # written by Ensembling_WRF_Forecast_Data; change each season
@@ -120,7 +120,7 @@ files:
   farm_practices:     "{data}/yields/Final_agricultural_binary_data_2010_2025.csv"
   yield_model_dir:    "{data}/models"                                    # rf_tuned.pkl, xgb_tuned.pkl, gb_tuned.pkl; choose with yield_forecast.model
 
-  # ---- produced by one notebook, read by another (read straight from the producer) ----
+  # --------------------------------- produced by one notebook, read by another (read straight from the producer) ------------------------
   cropland_shp:           "{outputs}/Exposure_Information/Machakos_Makueni_CropLand.shp"
   population_clipped:     "{outputs}/Exposure_Information/population_clipped.tif"
   rural_population:       "{outputs}/Exposure_Information/Machakos_Makueni_population_{pop_year}.tif"
@@ -129,7 +129,7 @@ files:
   wrf_statistical_csv:    "{outputs}/Data_Processing_Manipulation/WRF_daily_data_statistical.csv"
   statistical_prediction: "{outputs}/Statistical_Bean_Forecasting_Socio-economic/prediction_{year}_vs_historical.csv"
 
-  # ---- return periods and IBF thresholds (written by Data_Processing_Manipulation/*_Return_Periods) ----
+  # -------------------return periods and IBF thresholds (written by Data_Processing_Manipulation/*_Return_Periods) ----------------------
   # A WRF hindcast can replace the ECMWF one later: point hindcast_daily_nc at it (same variable names and units)
   # and change return_periods.hindcast_name.
   hindcast_daily_nc:      "{outputs}/Data_Processing_Manipulation/Ensemble_Climate_Data_daily_units.nc"   # ECMWF_Daily_Hindcast_Data_Processing
@@ -140,7 +140,7 @@ files:
   cwd_levels_csv:         "{outputs}/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods/cwd_wa_levels_area.csv"      # study area, counties, sub-counties
   cwd_levels_grid:        "{outputs}/Data_Processing_Manipulation/Crop_Water_Demand_Return_Periods/cwd_wa_levels_gridded.nc"   # per 0.01 deg grid cell, read by Crop_Water_Demand_WRF_FAO56
 
-  # ---- produced upstream, but kept on the existing file until the producer matches ----
+  # ------------------------------------- produced upstream, but kept on the existing file until the producer matches ---------------------
   # The producer's current output does not yet fit the consumer (see README, "Handoffs to finish").
   # To switch, replace the path with the commented producer line.
   hindcast_climate_csv:   "{data}/climate/Final_sub_county_daily_climate_data_2010_2025.csv"
