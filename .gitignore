@@ -9,7 +9,7 @@ outputs/
 *.tif
 *.tiff
 *.gpkg
-#*.pkl
+*.pkl_1
 *.shp
 *.shx
 *.dbf
